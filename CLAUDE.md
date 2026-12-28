@@ -5,6 +5,10 @@ them to Mastodon. Built for sharing memes out of Instagram with minimal friction
 
 Read `SPEC.md` for the full design rationale before starting new work.
 
+Known bugs are in `orga/bugs.md`, missing features and ideas in
+`orga/open-points.md`. Add new ones there; when one is done, remove it and note
+it in `CHANGELOG.md`.
+
 ## Hard constraints — do not design around these
 
 - **Instagram provides no API for this.** The Basic Display API was shut down in

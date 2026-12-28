@@ -10,7 +10,7 @@
 # With a second image, the project is made by that one (the release before)
 # and the image under test then starts on the same volume: the upgrade a host
 # does with `docker compose pull`. If the older image cannot be pulled, that
-# part is skipped with a warning.
+# part is skipped with a warning, or fails with REQUIRE_PREVIOUS=1.
 #
 # Needs docker and curl. Leaves nothing behind.
 
@@ -79,6 +79,8 @@ if [ -n "$previous" ]; then
         call -X PUT "$base/api/v1/settings/hashtag/%23before" -H "Authorization: Bearer $token" \
             -H 'Content-Type: application/json' -d '{"tag":"#before","sortOrder":0}'
         expect 200 "a setting written by $previous"
+    elif [ "${REQUIRE_PREVIOUS:-}" = 1 ]; then
+        fail "could not pull $previous; the upgrade cannot be checked"
     else
         echo "::warning::smoke test: could not pull $previous; the upgrade is not checked"
     fi

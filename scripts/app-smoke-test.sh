@@ -6,17 +6,22 @@
 # removed by mistake shows up only here.
 #
 #     scripts/app-smoke-test.sh app/build/outputs/apk/release/app-release-unsigned.apk
+#     scripts/app-smoke-test.sh fediferry-1.2.3.apk fediferry-1.2.2.apk
 #
-# The APK is signed with the public debug key, for this test only. Needs
+# With a second APK, the release before, that one is installed and started
+# first and the APK under test then updates it in place, as Obtainium does. It
+# has to be signed as a release is.
+#
+# With one, it is signed with the public debug key, for this test only. Needs
 # ANDROID_HOME, and removes an installed FediFerry with its data.
 
 set -euo pipefail
 
-unsigned=${1:?unsigned APK}
+apk=${1:?APK to test}
+previous=${2:-}
 package=app.fediferry
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-tools=${BUILD_TOOLS:-$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -40,12 +45,29 @@ start() {
     echo "$1: ok"
 }
 
-"$tools/zipalign" -p -f 4 "$unsigned" "$work/aligned.apk"
+version() {
+    adb shell dumpsys package "$package" | tr -d '\r' | awk -F= '/^ *versionName=/ && !v { v = $2 } END { print v }'
+}
+
+adb uninstall "$package" >/dev/null 2>&1 || true
+
+if [ -n "$previous" ]; then
+    adb install "$previous" || fail "the release before does not install"
+    before=$(version)
+    start "release before ($before)"
+    adb install -r "$apk" || fail "the APK does not update $before"
+    start "updated from $before to $(version)"
+    start "second start"
+    echo "App update test passed"
+    exit 0
+fi
+
+tools=${BUILD_TOOLS:-$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)}
+"$tools/zipalign" -p -f 4 "$apk" "$work/aligned.apk"
 "$tools/apksigner" sign --ks "$root/keystore/debug.keystore" --ks-pass pass:android \
     --ks-key-alias androiddebugkey --key-pass pass:android \
     --out "$work/smoke.apk" "$work/aligned.apk"
 
-adb uninstall "$package" >/dev/null 2>&1 || true
 adb install "$work/smoke.apk" || fail "the release build does not install"
 
 start "first start"

@@ -10,6 +10,16 @@ Obtainium installs.
 
 ## [Unreleased]
 
+### Changed
+
+- App and server are released together, and only when both pass: the signed
+  APK has to update the last release in place, and the server has to take over
+  its data.
+
+### Fixed
+
+- Analyze shows weekday names in the app's language right after it changes.
+
 ## [0.25.1] — 2026-11-26
 
 App only; the server stays at 0.25.0.

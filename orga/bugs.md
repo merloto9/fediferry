@@ -22,13 +22,3 @@ Expected: say that the queue could not be read, and offer to sign in again on
 The check in Settings therefore always comes back empty.
 
 Expected: check the phone project's posts, or remove the feature.
-
-## Release
-
-### A manually started release publishes no server image
-
-`release.yml` started by hand creates the tag with `GITHUB_TOKEN`, and GitHub
-starts no other workflow for such a tag, so `server-image.yml` does not run.
-README.md (*Releasing*) says it does the same as pushing a tag.
-
-Until fixed: release by pushing the tag.

@@ -67,6 +67,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -375,7 +376,7 @@ private fun BestTimes(posts: List<PostStatsDto>, zone: ZoneId) {
     val byCell = slots.associateBy { it.dayOfWeek to it.hour }
     val strong = MaterialTheme.colorScheme.primary
     val empty = MaterialTheme.colorScheme.surfaceVariant
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         DayOfWeek.values().forEach { day ->
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -15,11 +15,8 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
   cancels it there; there is no way to make a draft and keep the plan.
 - **Delete a planned post in one step.** Today it has to go back to review
   first (`DELETABLE` in `review/ReviewPostScreen.kt`).
-- **One release workflow for app and server.** Today a tag starts two that do
-  not wait for each other. Check the tag and changelog, build and test both,
-  publish only when both pass. Test the signed APK as an update over the last
-  release, fail if the server upgrade cannot be tested, and make the manual
-  start a dry run.
+- **Update the GitHub Actions.** Several run on the deprecated Node.js 20, and
+  setup-java v4 gets no more updates. `release.yml` pins them by commit.
 
 ## Ideas
 

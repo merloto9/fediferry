@@ -446,21 +446,29 @@ git tag v0.22.0
 git push origin v0.22.0
 ```
 
-`.github/workflows/release.yml` runs the tests, builds a release APK with
-`versionName` taken from the tag and a `versionCode` derived from it
-(`major*10000 + minor*100 + patch`), prints the signing certificate, and
-publishes a GitHub release with `fediferry-<version>.apk` attached. Obtainium
-picks it up from there. `workflow_dispatch` does the same with a hand-entered
-version.
+Give the version its section in `CHANGELOG.md` and merge that to `main` first;
+the tag has to be on `main`. `.github/workflows/release.yml` then releases the
+app and the server together, and publishes nothing unless both pass:
 
-The same tag makes `.github/workflows/server-image.yml` publish the server
-image as `:<version>`, `:<major>.<minor>` and `:latest`. Every push to `main`
-also publishes `:main` and `:sha-<commit>`, which the test server
-(`server/docker-compose.test.yml`) runs. GitHub makes a new image private;
-set the package to public, or `docker login ghcr.io` on the host, before
-pulling it.
+1. It checks the version, which has to be higher than every release before,
+   the tag and the changelog entry.
+2. It tests, builds and signs the APK, with `versionName` taken from the tag
+   and a `versionCode` derived from it (`major*10000 + minor*100 + patch`), and
+   updates the last release to it on Android 8 and 14 emulators. Alongside, it
+   builds the server image and upgrades the last release's data to it.
+3. It publishes the server image as `:<version>`, `:<major>.<minor>` and
+   `:latest`, then a GitHub release with `fediferry-<version>.apk` attached,
+   which is where Obtainium picks it up.
 
-The version code must increase with every release, so keep tags monotonic.
+**Dry run:** started by hand (Actions → Release → *Run workflow*), it does
+everything but the last step. Pick the release branch and enter the version to
+find problems before there is a tag.
+
+Every push to `main` that may change the server also publishes its image as
+`:main` and `:sha-<commit>` (`.github/workflows/server-image.yml`), which the
+test server (`server/docker-compose.test.yml`) runs. GitHub makes a new image
+private; set the package to public, or `docker login ghcr.io` on the host,
+before pulling it.
 
 ### Release signing
 

@@ -17,10 +17,11 @@ docker compose -f server/docker-compose.yml up -d
 docker compose -f server/docker-compose.yml exec fediferry /opt/fediferry/bin/fediferry project create "Memes"
 ```
 
-GitHub builds the image (`.github/workflows/server-image.yml`) for amd64 and
-arm64 and publishes it as `ghcr.io/merloto9/fediferry-server`: `:latest` and
-`:1.2.3` from release tags, `:main` from every push to main. To run what is
-in your checkout instead, `up -d --build`.
+GitHub builds the image for amd64 and arm64 and publishes it as
+`ghcr.io/merloto9/fediferry-server`: `:latest` and `:1.2.3` from release tags
+(`.github/workflows/release.yml`), `:main` from pushes to main
+(`.github/workflows/server-image.yml`). To run what is in your checkout
+instead, `up -d --build`.
 
 The second command prints the project token once. Keep it; a lost one is
 replaced with `fediferry token add Memes`.

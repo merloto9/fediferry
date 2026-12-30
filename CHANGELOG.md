@@ -10,20 +10,36 @@ Obtainium installs.
 
 ## [Unreleased]
 
+App and server work in any combination; an older server reads only the last
+90 days for Analyze, and reads them as slowly as before.
+
 ### Added
 
+- Analyze takes any period within the last year: 7, 30, 90 or 365 days, this
+  month, last month, or a first and last day of your choice. Periods are whole
+  days in your time.
+- Analyze says when its numbers were read, that newer ones are on their way or
+  could not be read, and when they do not reach back over the whole period.
 - **Nightly builds** of what is on `main`, for testing new features early.
   *FediFerry Nightly* is an app of its own next to the release, with its own
   data. Signing in through a FediFerry server needs a server with this change.
 
 ### Changed
 
+- Analyze loads faster. It reads posts and interactions side by side, fetches
+  only the interactions that are new, keeps the last numbers over a restart of
+  the app, and switches to a shorter period without reading again.
 - App and server are released together, and only when both pass: the signed
   APK has to update the last release in place, and the server has to take over
   its data.
 
 ### Fixed
 
+- Analyze counted at most the latest 800 interactions and 400 posts without
+  saying so. It now reads up to 2,400 interactions and more posts at a time,
+  goes further back with each reading, and says from when on it is complete.
+- A reply to a post older than the period counted as a mention.
+- Analyze showed an error for a moment when the period changed while reading.
 - Analyze shows weekday names in the app's language right after it changes.
 
 ## [0.25.1] — 2026-11-26

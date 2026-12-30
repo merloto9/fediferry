@@ -51,6 +51,12 @@ data class ChannelInsightsDto(
     val interactionsAccess: InteractionsAccess = InteractionsAccess.OK,
     /** One count per day, oldest first, as far back as FediFerry has kept them. */
     val followerHistory: List<FollowerCountDto> = emptyList(),
+    /** Set when [recent] does not reach back to [InsightsPage.since] yet: complete only from here on (epoch millis). */
+    val postsSince: Long? = null,
+    /** The same for [interactions]. Reading again reaches further back. */
+    val interactionsSince: Long? = null,
+    /** Posts or interactions could not be read just now: they are missing, or as they were last time. */
+    val partial: Boolean = false,
 )
 
 /** Whether [ChannelInsightsDto.interactions] could be read. */

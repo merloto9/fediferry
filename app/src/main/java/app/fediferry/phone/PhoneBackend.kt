@@ -46,11 +46,11 @@ import app.fediferry.api.PublicationDto
 import app.fediferry.api.PublicationStates
 import app.fediferry.api.PublishedMediaDto
 import app.fediferry.api.PublishedPage
-import app.fediferry.api.ChannelInsightsDto
 import app.fediferry.api.InsightsPage
 import app.fediferry.channel.ChannelAccess
 import app.fediferry.channel.ChannelInsights
 import app.fediferry.insights.Analysis
+import app.fediferry.insights.ReadingCache
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -434,6 +434,9 @@ class PhoneBackend(private val context: Context) : PostBackend {
 
     private val followerCounts by lazy { FollowerCounts(File(context.filesDir, "insights/followers.json")) }
 
+    /** In the cache folder: it can be read again, and Android may clear it. */
+    private val readings by lazy { ReadingCache(File(context.cacheDir, "insights/readings.json")) }
+
     /**
      * Every connected channel read through its platform's [ChannelInsights],
      * as the server does it; a channel that cannot be read is named, never
@@ -441,31 +444,24 @@ class PhoneBackend(private val context: Context) : PostBackend {
      */
     override suspend fun insights(days: Int): InsightsPage = coroutineScope {
         val now = System.currentTimeMillis()
-        val since = now - days.coerceIn(1, MAX_INSIGHT_DAYS) * DAY_MS
-        val readings = dao.channels().filter { it.accountId != null }.map { channel ->
+        val since = now - days.coerceIn(1, ReadingCache.MAX_DAYS) * DAY_MS
+        val connected = dao.channels().filter { it.accountId != null }
+        val results = connected.map { channel ->
             async {
                 val reader = ChannelInsights.forPlatform(Platform.fromName(channel.platform), ServiceLocator.http())
                 val access = reader?.let { insightAccess(channel) } ?: return@async channel.id to null
-                channel.id to runCatching { reader.read(access, since) }
+                channel.id to runCatching { readings.read(channel.id, reader, access, since) }
                     .onFailure { DebugLog.w(LOG, "Reading a channel for Analyze failed: ${it.javaClass.simpleName}") }
                     .getOrNull()
             }
         }.awaitAll()
-        val channels = readings.mapNotNull { (channelId, reading) ->
+        readings.settle("", connected.map { it.id }.toSet())
+        val channels = results.mapNotNull { (channelId, reading) ->
             reading ?: return@mapNotNull null
             followerCounts.record(channelId, Analysis.utcDay(now), reading.counts.followers)
-            ChannelInsightsDto(
-                channelId = channelId,
-                followers = reading.counts.followers,
-                following = reading.counts.following,
-                posts = reading.counts.posts,
-                recent = reading.recent,
-                interactions = reading.interactions,
-                interactionsAccess = reading.interactionsAccess,
-                followerHistory = followerCounts.since(channelId, Analysis.utcDay(since)),
-            )
+            reading.toDto(channelId, since, followerCounts.since(channelId, Analysis.utcDay(since)))
         }
-        InsightsPage(since, channels, readings.filter { it.second == null }.map { it.first })
+        InsightsPage(since, channels, results.filter { it.second == null }.map { it.first })
     }
 
     /** Notes today's follower count of every channel that has none yet; [FollowerCountWorker] calls it daily. */
@@ -976,7 +972,6 @@ class PhoneBackend(private val context: Context) : PostBackend {
         private const val LOCK_MS = 60 * 60 * 1000L
         private const val MAX_LABEL = 40
         private const val MAX_UNDO_SECONDS = 60
-        private const val MAX_INSIGHT_DAYS = 90
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         private const val PAST_GRACE_MS = 60_000L
 

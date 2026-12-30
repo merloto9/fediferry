@@ -41,7 +41,7 @@ import java.time.Instant
 
 class MastodonInsightsTest {
 
-    private val seen = mutableListOf<Request>()
+    private val seen = java.util.Collections.synchronizedList(mutableListOf<Request>())
     private var notificationsStatus = 200
     private var credentialsStatus = 200
 
@@ -60,10 +60,10 @@ class MastodonInsightsTest {
                 {"id":"1","created_at":"2026-10-01T09:00:00.000Z","content":"<p>Too old</p>","favourites_count":99}
             ]"""
             "/api/v1/notifications" -> notificationsStatus to """[
-                {"id":"n4","type":"mention","created_at":"2026-11-25T19:00:00.000Z","account":{"acct":"ann@a.social"},"status":{"id":"r1","in_reply_to_id":"3"}},
+                {"id":"n4","type":"mention","created_at":"2026-11-25T19:00:00.000Z","account":{"acct":"ann@a.social"},"status":{"id":"r1","in_reply_to_id":"3","in_reply_to_account_id":"77"}},
                 {"id":"n3","type":"favourite","created_at":"2026-11-25T18:30:00.000Z","account":{"acct":"bob@b.social"},"status":{"id":"3"}},
                 {"id":"n2","type":"follow","created_at":"2026-11-24T08:00:00.000Z","account":{"acct":"cy@c.social"}},
-                {"id":"n1","type":"mention","created_at":"2026-11-23T08:00:00.000Z","account":{"acct":"dee@d.social"},"status":{"id":"r0","in_reply_to_id":"elsewhere"}}
+                {"id":"n1","type":"mention","created_at":"2026-11-23T08:00:00.000Z","account":{"acct":"dee@d.social"},"status":{"id":"r0","in_reply_to_id":"elsewhere","in_reply_to_account_id":"5"}}
             ]"""
             else -> 404 to "{}"
         }

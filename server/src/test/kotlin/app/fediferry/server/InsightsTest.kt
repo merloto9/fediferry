@@ -80,6 +80,7 @@ class InsightsTest {
     private var followers = 120
     private val countsAsked = mutableListOf<String>()
     private val readsAsked = mutableListOf<Pair<String, Long>>()
+    private val knownGiven = mutableListOf<Boolean>()
     private var failing: String? = null
 
     private val reader = object : ChannelInsights {
@@ -88,7 +89,8 @@ class InsightsTest {
             return AccountCounts(followers, 30, 412)
         }
 
-        override suspend fun read(access: ChannelAccess, since: Long): ChannelReading {
+        override suspend fun read(access: ChannelAccess, since: Long, known: ChannelReading?): ChannelReading {
+            knownGiven += known != null
             readsAsked += access.token to since
             if (access.instance == failing) throw MastodonException("mastodon.unreachable", retryable = true)
             return ChannelReading(
@@ -144,10 +146,10 @@ class InsightsTest {
     }
 
     @Test
-    fun `the period is 30 days unless asked, and never more than 90`() = test { ctx ->
+    fun `the period is 30 days unless asked, and never more than a year`() = test { ctx ->
         ctx.channel("social.example")
         assertEquals(now - 30 * 86_400_000L, ctx.insights().since)
-        assertEquals(now - 90 * 86_400_000L, ctx.insights(days = 400).since)
+        assertEquals(now - 365 * 86_400_000L, ctx.insights(days = 400).since)
     }
 
     @Test
@@ -184,6 +186,20 @@ class InsightsTest {
         val deleted = ctx.client.delete("/api/v1/channels/${channel.id.encodeURLPathPart()}") { bearerAuth(ctx.token) }
         assertEquals(HttpStatusCode.NoContent, deleted.status)
         assertTrue(storage.db.followerCountQueries.since(ctx.projectId, channel.id, "2000-01-01").executeAsList().isEmpty())
+    }
+
+    @Test
+    fun `the next reading goes on from the last, a removed channel starts over`() = test { ctx ->
+        val channel = ctx.channel("social.example")
+        ctx.insights()
+        ctx.insights()
+        assertEquals(listOf(false, true), knownGiven)
+
+        ctx.client.delete("/api/v1/channels/${channel.id.encodeURLPathPart()}") { bearerAuth(ctx.token) }
+        ctx.insights()
+        ctx.channel("social.example")
+        ctx.insights()
+        assertEquals(listOf(false, true, false), knownGiven)
     }
 
     @Test

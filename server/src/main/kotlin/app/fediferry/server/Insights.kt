@@ -19,13 +19,13 @@
  */
 package app.fediferry.server
 
-import app.fediferry.api.ChannelInsightsDto
 import app.fediferry.api.FollowerCountDto
 import app.fediferry.api.InsightsPage
 import app.fediferry.api.Platform
 import app.fediferry.channel.ChannelAccess
 import app.fediferry.channel.ChannelInsights
 import app.fediferry.insights.Analysis
+import app.fediferry.insights.ReadingCache
 import app.fediferry.server.db.Channel
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -36,8 +36,8 @@ import kotlinx.coroutines.coroutineScope
 import org.slf4j.LoggerFactory
 
 /**
- * Analyze on the server: every channel read live through its platform's
- * [ChannelInsights], with the follower counts this server has kept. Nothing
+ * Analyze on the server: every channel read through its platform's
+ * [ChannelInsights], only what is new since the last time, with the follower counts this server has kept. Nothing
  * here knows a platform; a channel whose platform has no reader is left out.
  */
 class Insights(
@@ -47,6 +47,7 @@ class Insights(
     private val clock: () -> Long,
 ) {
     private val db get() = storage.db
+    private val cache = ReadingCache(clock = clock)
     private val log = LoggerFactory.getLogger("insights")
 
     /** The last [days] days of every connected channel; a channel that cannot be read is named, never failing the rest. */
@@ -54,29 +55,22 @@ class Insights(
         val now = clock()
         val since = now - days.coerceIn(1, MAX_DAYS) * DAY_MS
         val firstDay = day(since)
-        val readings = connected(projectId).map { channel ->
+        val connected = connected(projectId)
+        val readings = connected.map { channel ->
             async {
                 val reader = readerFor(Platform.fromName(channel.platform)) ?: return@async channel.id to null
                 val access = access(projectId, channel) ?: return@async channel.id to null
-                channel.id to runCatching { reader.read(access, since) }
+                channel.id to runCatching { cache.read("$projectId/${channel.id}", reader, access, since) }
                     .onFailure { log.info("Reading a channel for Analyze failed: {}", it.message) }
                     .getOrNull()
             }
         }.awaitAll()
+        cache.settle("$projectId/", connected.map { "$projectId/${it.id}" }.toSet())
         val result = readings.mapNotNull { (channelId, reading) ->
             reading ?: return@mapNotNull null
             // Reading the account is as good a moment as any to note today's count.
             record(projectId, channelId, reading.counts.followers, now)
-            ChannelInsightsDto(
-                channelId = channelId,
-                followers = reading.counts.followers,
-                following = reading.counts.following,
-                posts = reading.counts.posts,
-                recent = reading.recent,
-                interactions = reading.interactions,
-                interactionsAccess = reading.interactionsAccess,
-                followerHistory = history(projectId, channelId, firstDay),
-            )
+            reading.toDto(channelId, since, history(projectId, channelId, firstDay))
         }
         InsightsPage(since, result, readings.filter { it.second == null }.map { it.first })
     }
@@ -107,7 +101,7 @@ class Insights(
         db.followerCountQueries.since(projectId, channelId, from).executeAsList().map { FollowerCountDto(it.day, it.followers.toInt()) }
 
     companion object {
-        const val MAX_DAYS = 90
+        const val MAX_DAYS = ReadingCache.MAX_DAYS
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 
         fun day(millis: Long): String = Analysis.utcDay(millis)

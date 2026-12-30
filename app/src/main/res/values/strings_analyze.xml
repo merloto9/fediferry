@@ -5,6 +5,18 @@
     <string name="analyze_refresh">Read again</string>
     <string name="analyze_loading">Reading your channels…</string>
     <string name="analyze_days">%1$d days</string>
+    <string name="analyze_custom">Custom…</string>
+    <string name="analyze_this_month">This month</string>
+    <string name="analyze_last_month">Last month</string>
+    <string name="analyze_range">%1$s – %2$s</string>
+    <string name="analyze_range_apply">Apply</string>
+    <string name="analyze_range_cancel">Cancel</string>
+    <string name="analyze_as_of">As of %1$s</string>
+    <string name="analyze_as_of_loading">As of %1$s · reading the latest numbers…</string>
+    <string name="analyze_as_of_failed">As of %1$s · could not be updated</string>
+    <string name="analyze_starts_at">These numbers only go back to %1$s so far.</string>
+    <string name="analyze_more_back">Complete only from %1$s on. “Read again” reaches further back.</string>
+    <string name="analyze_partial">Not everything could be read just now. Some numbers may be missing or out of date.</string>
     <string name="analyze_all_channels">All channels</string>
     <string name="analyze_no_channels">No channel is connected to an account yet. Connect one under Settings → Channels to see its numbers here.</string>
     <string name="analyze_unreadable">The numbers could not be read just now.</string>
@@ -20,9 +32,9 @@
     <string name="analyze_posts">Posts</string>
     <string name="analyze_posts_detail">in this period</string>
     <string name="analyze_per_post">Per post</string>
-    <string name="analyze_per_post_detail">favourites, boosts, replies</string>
+    <string name="analyze_per_post_detail">favourites, boosts, replies until today</string>
     <string name="analyze_interactions">Interactions</string>
-    <string name="analyze_interactions_detail">incl. new followers</string>
+    <string name="analyze_interactions_detail">in this period, on older posts too, incl. new followers</string>
 
     <string name="analyze_growth_title">Follower growth</string>
     <string name="analyze_growth_empty">Growth shows from the first day FediFerry noted a count. It notes one a day.</string>

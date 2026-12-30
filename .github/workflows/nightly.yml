@@ -1,0 +1,219 @@
+name: Nightly
+
+# Publishes the app as it is on main, as "FediFerry Nightly": an app of its
+# own (app.fediferry.nightly), installed next to the release.
+#
+#   prepare -> build -> update -> publish
+#
+# Runs every night if the app changed since the last nightly, or at once when
+# started by hand. The server needs none: server-image.yml publishes :main.
+#
+# Each nightly has its own tag, since Obtainium takes a new tag for an update.
+# They don't start with a v, so release.yml and release-version.sh ignore them.
+#
+# Actions are pinned to a commit, as in release.yml.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    # Every nightly updates the last one, database included, so none may come
+    # from a branch that is not merged.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.nightly.outputs.build }}
+      name: ${{ steps.nightly.outputs.name }}
+      code: ${{ steps.nightly.outputs.code }}
+      previous: ${{ steps.nightly.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # The version code is the minutes since 1970: always higher than the
+      # last, and within what Android allows for the next few thousand years.
+      - name: What to build
+        id: nightly
+        run: |
+          set -euo pipefail
+          now=$(date +%s)
+          previous=$(git tag --list 'nightly-*' | sort | tail -n 1)
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ]; then
+            build=$(git diff --name-only --no-renames "$previous" HEAD \
+              | scripts/ci-changes.sh | sed -n 's/^app=//p')
+          fi
+          {
+            echo "build=$build"
+            echo "name=nightly-$(date -u -d "@$now" +%Y%m%d-%H%M)"
+            echo "code=$((now / 60))"
+            echo "previous=$previous"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NAME: ${{ needs.prepare.outputs.name }}
+      CODE: ${{ needs.prepare.outputs.code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Unit tests and lint
+        run: ./gradlew --continue :shared:test :app:testDebugUnitTest lintDebug
+
+      - name: Build the APK
+        run: |
+          ./gradlew :app:assembleNightly \
+            -Pfediferry.versionName="$NAME" \
+            -Pfediferry.versionCode="$CODE"
+
+      # Its own key: not the public debug key, with which anyone could sign an
+      # "update", and not the release key, which a nightly has no need for.
+      - name: Sign the APK
+        env:
+          NIGHTLY_KEYSTORE_BASE64: ${{ secrets.NIGHTLY_KEYSTORE_BASE64 }}
+          NIGHTLY_STORE_PASSWORD: ${{ secrets.NIGHTLY_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NIGHTLY_KEYSTORE_BASE64" ]; then
+            echo "::error::NIGHTLY_KEYSTORE_BASE64 is not set. See README, \"Nightly builds\"."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/nightly.jks"
+          trap 'rm -f "$keystore"' EXIT
+          base64 -d <<<"$NIGHTLY_KEYSTORE_BASE64" > "$keystore"
+
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          "$tools/zipalign" -p -f 4 app/build/outputs/apk/nightly/app-nightly-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias fediferry-nightly \
+            --ks-pass env:NIGHTLY_STORE_PASSWORD \
+            --out "fediferry-$NAME.apk" aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs "fediferry-$NAME.apk"
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apk
+          path: fediferry-nightly-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # Installed over the last nightly, so a broken migration stops here. The
+  # first nightly has none before it and is only started.
+  update:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Get the APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk
+          path: new
+
+      - name: Get the last nightly
+        if: needs.prepare.outputs.previous != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ needs.prepare.outputs.previous }}
+        run: gh release download "$PREVIOUS" --pattern '*.apk' --output previous.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Update the last nightly
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          PACKAGE: app.fediferry.nightly
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: scripts/app-smoke-test.sh "new/fediferry-${{ needs.prepare.outputs.name }}.apk" ${{ needs.prepare.outputs.previous != '' && 'previous.apk' || '' }}
+
+  publish:
+    needs: [prepare, build, update]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAME: ${{ needs.prepare.outputs.name }}
+      PREVIOUS: ${{ needs.prepare.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Get the APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          {
+            echo "Built from \`main\` at $GITHUB_SHA, for testing. It installs next"
+            echo "to the release, with its own data. How to get it: README, *Nightly*."
+            if [ -n "$PREVIOUS" ]; then
+              echo
+              echo "## Since the last nightly"
+              echo
+              git log --no-merges --format='- %s' "$PREVIOUS..$GITHUB_SHA"
+            fi
+            # Empty right after a release.
+            if unreleased=$(scripts/changelog-section.sh "$NAME" 2>/dev/null); then
+              echo
+              echo "## Not released yet"
+              echo
+              echo "$unreleased"
+            fi
+            echo
+            echo "SHA-256: \`$(sha256sum "fediferry-$NAME.apk" | cut -d' ' -f1)\`"
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      # Never "latest": that is the release Obtainium and release.yml look for.
+      - name: Publish
+        run: |
+          gh release create "$NAME" "fediferry-$NAME.apk" --target "$GITHUB_SHA" \
+            --title "FediFerry Nightly ${NAME#nightly-}" --notes-file RELEASE_NOTES.md \
+            --prerelease --latest=false
+
+      - name: Remove all but the last seven
+        run: |
+          set -euo pipefail
+          gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | { grep '^nightly-' || true; } | sort -r | tail -n +8 \
+            | while IFS= read -r tag; do gh release delete "$tag" --cleanup-tag --yes; done

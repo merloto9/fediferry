@@ -174,6 +174,14 @@ class ChannelsTest {
     }
 
     @Test
+    fun `release, nightly and debug builds can sign in`() = test { client, token ->
+        listOf("fediferry", "fediferry-nightly", "fediferry-debug").forEach { scheme ->
+            val auth = client.postJson("/api/v1/channels/mastodon/authorize", token, AuthorizeRequest("mastodon.social", "$scheme://oauth"))
+            assertEquals(scheme, HttpStatusCode.OK, auth.status)
+        }
+    }
+
+    @Test
     fun `the server talks only to public instances`() = test { client, token ->
         listOf("127.0.0.1", "localhost", "169.254.169.254", "mastodon.social:8443", "nas.local").forEach { host ->
             val auth = client.postJson("/api/v1/channels/mastodon/authorize", token, AuthorizeRequest(host, "fediferry-debug://oauth"))

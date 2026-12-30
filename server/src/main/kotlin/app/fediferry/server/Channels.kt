@@ -336,8 +336,11 @@ class Channels(
         const val WEBSITE = "https://github.com/merloto9/fediferry"
         private const val PENDING_TTL_MS = 30 * 60 * 1000L
 
-        /** Where a sign-in may come back to: the app's schemes, release and debug, under both its names. */
-        val REDIRECT_URIS = setOf("neoferry://oauth", "neoferry-debug://oauth", "fediferry://oauth", "fediferry-debug://oauth")
+        /** Where a sign-in may come back to: the app's schemes, release, nightly and debug, under both its names. */
+        val REDIRECT_URIS = setOf(
+            "neoferry://oauth", "neoferry-debug://oauth",
+            "fediferry://oauth", "fediferry-nightly://oauth", "fediferry-debug://oauth",
+        )
 
         fun tokenId(channelId: String) = "channel-token:$channelId"
 

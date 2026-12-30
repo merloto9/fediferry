@@ -10,6 +10,12 @@ Obtainium installs.
 
 ## [Unreleased]
 
+### Added
+
+- **Nightly builds** of what is on `main`, for testing new features early.
+  *FediFerry Nightly* is an app of its own next to the release, with its own
+  data. Signing in through a FediFerry server needs a server with this change.
+
 ### Changed
 
 - App and server are released together, and only when both pass: the signed

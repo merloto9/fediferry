@@ -12,14 +12,17 @@
 # first and the APK under test then updates it in place, as Obtainium does. It
 # has to be signed as a release is.
 #
-# With one, it is signed with the public debug key, for this test only. Needs
+# PACKAGE is the application ID to test, app.fediferry unless set; the nightly
+# build is app.fediferry.nightly.
+#
+# With one APK, it is signed with the public debug key, for this test only. Needs
 # ANDROID_HOME, and removes an installed FediFerry with its data.
 
 set -euo pipefail
 
 apk=${1:?APK to test}
 previous=${2:-}
-package=app.fediferry
+package=${PACKAGE:-app.fediferry}
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
@@ -35,7 +38,7 @@ fail() {
 start() {
     adb logcat -b crash -c
     adb shell am force-stop "$package"
-    out=$(adb shell am start -W -n "$package/.MainActivity" 2>&1) || fail "$1: am start failed: $out"
+    out=$(adb shell am start -W -n "$package/app.fediferry.MainActivity" 2>&1) || fail "$1: am start failed: $out"
     grep -q "Status: ok" <<<"$out" || fail "$1: the app did not open: $out"
     # Long enough for the database, settings and background work to come up.
     sleep 10

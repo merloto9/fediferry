@@ -28,6 +28,18 @@ offers each later release as an in-place update.
 > earlier release. The debug key is public, so it vouches for the release key
 > once and is then no longer accepted on its own — see *Release signing* below.
 
+### Nightly
+
+*FediFerry Nightly* has the features that still need testing. It installs next
+to the release as an app of its own, with its own drafts and accounts. In
+Obtainium, add the same repository a second time with these options:
+
+- *Include prereleases*: on
+- *Filter release titles by regular expression*: `^FediFerry Nightly`
+
+With a FediFerry server, connect it to one running the `:main` image and a
+project for testing, not the one you post from: a nightly really posts.
+
 ### Server
 
 GitHub builds the server image for amd64 and arm64 and publishes it as
@@ -402,7 +414,7 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 
 The debug build uses application ID `app.fediferry.debug` and OAuth scheme
 `fediferry-debug`, and shows as *FediFerry Dev*, so it installs alongside a
-release build.
+release build. `NIGHTLY` in `BuildConfig` is on in it, as in a nightly.
 
 The server needs no Android SDK:
 
@@ -469,6 +481,36 @@ Every push to `main` that may change the server also publishes its image as
 test server (`server/docker-compose.test.yml`) runs. GitHub makes a new image
 private; set the package to public, or `docker login ghcr.io` on the host,
 before pulling it.
+
+### Nightly builds
+
+`.github/workflows/nightly.yml` builds `main` every night if the app changed
+since the last nightly, or at once when started by hand (Actions → Nightly →
+*Run workflow*). It tests the app, updates the last nightly to it on an
+emulator and publishes it as a pre-release tagged `nightly-<date>-<time>`
+(UTC). The last seven are kept.
+
+Releases come from `main` too, so a feature that is merged but not ready for
+one goes behind the flag, which is off in a release:
+
+```kotlin
+if (BuildConfig.NIGHTLY) { /* the way into the new feature */ }
+```
+
+Once it has proven itself, remove the flag. A database migration cannot hide
+behind it: it has to be fit for a release when it is merged, and must not
+change once a nightly has shipped it.
+
+Nightlies have a signing key of their own. Create it once:
+
+```sh
+keytool -genkeypair -v -keystore nightly.jks -alias fediferry-nightly \
+  -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10950
+```
+
+and add it as the repository secrets `NIGHTLY_KEYSTORE_BASE64` (`base64 -w0
+nightly.jks`, on a Mac `base64 -i nightly.jks`) and `NIGHTLY_STORE_PASSWORD`.
+Without them the workflow fails and publishes nothing.
 
 ### Release signing
 

@@ -42,6 +42,10 @@ android {
         // so both builds can be installed side by side.
         manifestPlaceholders["oauthScheme"] = "fediferry"
         buildConfigField("String", "OAUTH_SCHEME", "\"fediferry\"")
+
+        // Shows features that still need testing. On in the nightly and debug
+        // builds, off in a release; see README, "Nightly builds".
+        buildConfigField("boolean", "NIGHTLY", "false")
     }
 
     signingConfigs {
@@ -75,6 +79,7 @@ android {
             versionNameSuffix = "-debug"
             manifestPlaceholders["oauthScheme"] = "fediferry-debug"
             buildConfigField("String", "OAUTH_SCHEME", "\"fediferry-debug\"")
+            buildConfigField("boolean", "NIGHTLY", "true")
         }
         release {
             isMinifyEnabled = true
@@ -87,6 +92,18 @@ android {
             // unsigned. CI signs it with scripts/sign-release.sh, which rotates
             // from the debug key so earlier installs update in place.
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+        }
+        // Built from main by .github/workflows/nightly.yml. A release in every
+        // way, but an app of its own, installed next to the release.
+        create("nightly") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".nightly"
+            manifestPlaceholders["oauthScheme"] = "fediferry-nightly"
+            buildConfigField("String", "OAUTH_SCHEME", "\"fediferry-nightly\"")
+            buildConfigField("boolean", "NIGHTLY", "true")
+            // Unsigned here: CI signs it with the nightly key, never the
+            // release key a local setup may have.
+            signingConfig = null
         }
     }
 

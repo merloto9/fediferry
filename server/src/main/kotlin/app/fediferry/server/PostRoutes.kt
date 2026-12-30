@@ -20,6 +20,7 @@
 package app.fediferry.server
 
 import app.fediferry.api.AltSuggestionRequest
+import app.fediferry.api.HashtagSuggestionRequest
 import app.fediferry.api.CleanupArea
 import app.fediferry.api.DeriveRequest
 import app.fediferry.api.PostImport
@@ -138,6 +139,12 @@ fun Route.postRoutes(services: Services) {
         // An older app sends an empty object: the project's default model.
         val request = runCatching { call.receive<AltSuggestionRequest>() }.getOrDefault(AltSuggestionRequest())
         call.respond(posts.suggestAlt(call.projectId(), call.parameters["id"].orEmpty(), position, request.modelId))
+    }
+
+    post("/posts/{id}/media/{position}/hashtag-suggestion") {
+        val position = call.parameters["position"]?.toIntOrNull() ?: throw ApiException.badRequest("position")
+        val request = call.receive<HashtagSuggestionRequest>()
+        call.respond(posts.suggestHashtags(call.projectId(), call.parameters["id"].orEmpty(), position, request.known, request.modelId))
     }
 
     /** A new picture made from a stored one: cropped, and/or cleaned with a profile's areas or its own. */

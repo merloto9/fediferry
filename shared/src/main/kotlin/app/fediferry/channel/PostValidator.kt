@@ -22,7 +22,9 @@ package app.fediferry.channel
 import app.fediferry.api.ChannelDto
 import app.fediferry.api.PostDto
 import app.fediferry.api.Violation
+import app.fediferry.data.model.Hashtags
 import app.fediferry.mastodon.MastodonText
+import app.fediferry.template.PlaceholderSpec
 import app.fediferry.template.TemplateEngine
 
 /**
@@ -43,10 +45,15 @@ object PostValidator {
     const val NO_CONTENT_WARNING = "ready.no_content_warning"
     const val UNKNOWN_PLACEHOLDER = "ready.unknown_placeholder"
     const val NO_ALT = "ready.no_alt"
+    const val HASHTAGS_LEFT_OUT = "ready.hashtags_left_out"
     const val LINK_MAY_IDENTIFY = "ready.link_may_identify"
 
     /** The text as it will be posted: `{tags}` filled in. */
     fun finalText(post: PostDto): String = TemplateEngine.finish(post.body, post.hashtags).trim()
+
+    /** Hashtags picked for [post] that will not go out: its text has no `{tags}`, nor the hashtags themselves. */
+    fun hashtagsLeftOut(post: PostDto): List<String> =
+        if (TAGS in post.body) emptyList() else post.hashtags.filterNot { Hashtags.contains(Hashtags.inText(post.body), it) }
 
     /** What the channel counts: Mastodon counts the content warning with the text. */
     fun length(post: PostDto): Int = MastodonText.length(finalText(post)) + post.contentWarning.orEmpty().length
@@ -90,12 +97,17 @@ object PostValidator {
 
         val unknown = TemplateEngine.unknownIn(text, knownPlaceholders + BUILT_IN)
         if (unknown.isNotEmpty()) found += Violation(UNKNOWN_PLACEHOLDER, mapOf("names" to unknown.joinToString(", ") { "{$it}" }), blocking = false)
+        val leftOut = hashtagsLeftOut(post)
+        if (leftOut.isNotEmpty()) found += Violation(HASHTAGS_LEFT_OUT, mapOf("names" to Hashtags.format(leftOut)), blocking = false)
         post.media.filter { it.altText.isNullOrBlank() }.forEach {
             found += Violation(NO_ALT, mapOf("picture" to "${it.position + 1}"), blocking = false)
         }
         if (post.linkMayIdentify && post.sourceUrl != null && post.sourceUrl in text) found += Violation(LINK_MAY_IDENTIFY, blocking = false)
         return found.sortedByDescending { it.blocking }
     }
+
+    /** Where a post's hashtags go in its text. */
+    const val TAGS = "{${PlaceholderSpec.TAGS}}"
 
     private val BUILT_IN = listOf("link", "date", "tags")
 

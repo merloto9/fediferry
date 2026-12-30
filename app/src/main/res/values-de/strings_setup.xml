@@ -89,7 +89,7 @@
 
     <!-- Hilfe zu Platzhaltern -->
     <string name="help_title">Platzhalter</string>
-    <string name="help_tags_what">Die Hashtags des Beitrags: die der Vorlage plus die, die eine Quelle ergänzt. Wird beim Senden gefüllt, bleibt im Editor also {tags} – die Hashtags änderst du mit „Hashtags anpassen“ neben der Vorlage.</string>
+    <string name="help_tags_what">Die Hashtags des Beitrags: die der Vorlage plus die, die eine Quelle ergänzt. Wird beim Senden gefüllt, bleibt im Editor also {tags} – die Hashtags änderst du über dem Text.</string>
     <string name="help_tags_empty">Leer, wenn keine Hashtags ausgewählt sind.</string>
     <string name="help_link_what">Der Permalink des geteilten Beitrags.</string>
     <string name="help_link_empty">Leer, außer beim Teilen kam ein Link mit. Das Teilen-Menü von Instagram schickt einen, ein einfacher Screenshot nicht.</string>

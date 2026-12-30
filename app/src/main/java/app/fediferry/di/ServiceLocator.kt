@@ -19,6 +19,9 @@
  */
 package app.fediferry.di
 
+import app.fediferry.alt.VisionModel
+import app.fediferry.alt.VisionHashtagProvider
+import app.fediferry.alt.HashtagProvider
 import app.fediferry.connect.LocalImporter
 import app.fediferry.connect.ProjectMerge
 import app.fediferry.connect.ProjectSync
@@ -275,11 +278,12 @@ object ServiceLocator {
     }
 
     suspend fun visionProvider(context: Context, model: AiModel, client: OkHttpClient = http()): VisionAltTextProvider =
-        VisionAltTextProvider(
-            client = client,
-            endpoint = model.endpoint,
-            model = model.model,
-            apiKey = aiModels(context).apiKey(model),
-            prompt = settings(context).current().visionPrompt,
-        )
+        VisionAltTextProvider(visionModel(context, model, client), settings(context).current().visionPrompt)
+
+    /** The same models suggest hashtags; null when none is set up. */
+    suspend fun hashtagProvider(context: Context, modelId: String? = null): HashtagProvider? =
+        aiModels(context).pick(AiKind.ALT_TEXT, modelId)?.let { VisionHashtagProvider(visionModel(context, it, http())) }
+
+    private suspend fun visionModel(context: Context, model: AiModel, client: OkHttpClient) =
+        VisionModel(client, model.endpoint, model.model, aiModels(context).apiKey(model))
 }

@@ -62,6 +62,7 @@ object ServerMessages {
             PostValidator.NO_CONTENT_WARNING -> resources.getString(R.string.ready_no_content_warning)
             PostValidator.UNKNOWN_PLACEHOLDER -> resources.getString(R.string.ready_unknown_placeholder, a["names"].orEmpty())
             PostValidator.NO_ALT -> resources.getString(R.string.ready_no_alt, a["picture"].orEmpty())
+            PostValidator.HASHTAGS_LEFT_OUT -> resources.getString(R.string.ready_hashtags_left_out, a["names"].orEmpty())
             PostValidator.LINK_MAY_IDENTIFY -> resources.getString(R.string.ready_link_may_identify)
             else -> v.code
         }
@@ -79,6 +80,7 @@ object ServerMessages {
         "post.not_draft" -> resources.getString(R.string.server_error_not_draft)
         "alt.no_model" -> resources.getString(R.string.server_error_alt_no_model)
         "alt.failed" -> resources.getString(R.string.server_error_alt_failed, args["reason"].orEmpty())
+        "hashtags.failed" -> resources.getString(R.string.server_error_hashtags_failed, args["reason"].orEmpty())
         "media.not_editable" -> resources.getString(R.string.server_error_not_editable)
         "post.not_ready" -> resources.getString(R.string.server_error_not_ready)
         "post.not_ready_stage" -> resources.getString(R.string.server_error_not_ready_stage)

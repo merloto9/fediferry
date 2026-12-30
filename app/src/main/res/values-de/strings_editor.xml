@@ -4,9 +4,6 @@
     <string name="editor_save_and_back">Speichern und zurück</string>
     <string name="editor_trim">Zuschneiden</string>
     <string name="editor_clean_up">Bereinigen</string>
-    <string name="editor_adjust_hashtags">Hashtags anpassen</string>
-    <string name="editor_close">Schließen</string>
-    <string name="editor_open">Öffnen</string>
     <string name="editor_post_text">Beitragstext</string>
     <string name="editor_placeholder_help">Welche Platzhalter kann ich verwenden?</string>
     <string name="editor_alt_text">Bildbeschreibung</string>
@@ -20,15 +17,67 @@
 
     <!-- Hashtag panel -->
     <string name="hashtags_title">Hashtags</string>
-    <string name="hashtags_explain">Die angehakten ersetzen beim Senden {tags}. Die Vorlage legt fest, welche anfangs angehakt sind.</string>
-    <string name="hashtags_none_yet">Noch keine Hashtags – füge welche unter Einstellungen → Hashtags hinzu oder tippe unten einen ein.</string>
+    <string name="hashtags_explain">Sie ersetzen {tags}, wenn der Beitrag gesendet wird.</string>
+    <string name="hashtags_add">Hinzufügen</string>
+    <string name="hashtags_none_picked">Tippe unten auf einen Hashtag.</string>
+    <string name="hashtags_search">Suchen oder neu eingeben</string>
+    <string name="hashtags_clear_search">Suche leeren</string>
+    <string name="hashtags_page_for_you">Für dich</string>
+    <string name="hashtags_page_together">Passt dazu</string>
+    <string name="hashtags_page_well">Kommt gut an</string>
+    <string name="hashtags_page_active">Gerade aktiv</string>
+    <string name="hashtags_page_picture">Aus dem Bild</string>
+    <string name="hashtags_page_mine">Meine</string>
+    <string name="hashtags_page_source">Quelle</string>
+    <string name="hashtags_for_you_explain">Das Beste aus den nächsten drei Kategorien.</string>
+    <string name="hashtags_for_you_empty">Noch keine Vorschläge. Deine eigenen Hashtags stehen unter „Meine“.</string>
+    <string name="hashtags_too_few_posts">Dafür braucht es mindestens %1$d Beiträge der letzten 90 Tage auf diesem Kanal.</string>
+    <string name="hashtags_together_pick_first">Wähle zuerst einen Hashtag, dann steht hier, was dazu passt.</string>
+    <string name="hashtags_together_none">Kein Hashtag wird auffällig oft zusammen mit den gewählten benutzt.</string>
+    <string name="hashtags_together_explain">Oft zusammen mit den gewählten Hashtags benutzt.</string>
+    <string name="hashtags_well_none">In deinen Beiträgen der letzten 90 Tage sticht kein Hashtag heraus.</string>
+    <string name="hashtags_well_explain">Aus deinen Beiträgen der letzten 90 Tage. Das zeigt, was zusammenfiel, nicht warum.</string>
+    <string name="hashtags_active_none">Deine Instanz nennt gerade keine aktiven Hashtags.</string>
+    <string name="hashtags_active_explain">Trends deiner Instanz und deine eigenen Hashtags, sortiert danach, wie viele Leute sie benutzen.</string>
+    <string name="hashtags_asking_instance">Deine Instanz wird gefragt …</string>
+    <string name="hashtags_unreachable">Deine Instanz ist gerade nicht erreichbar.</string>
+    <string name="hashtags_no_account">Dieser Kanal hat noch kein Konto.</string>
+    <string name="hashtags_old_server">Dafür braucht dein FediFerry-Server ein Update.</string>
+    <string name="hashtags_found_there">Auf deiner Instanz</string>
+    <string name="hashtags_found_none">Deine Instanz kennt keine weiteren.</string>
+    <string name="hashtags_picture_no_model">Richte in den Einstellungen ein Modell für Alt-Texte ein, um Vorschläge aus dem Bild zu bekommen.</string>
+    <string name="hashtags_picture_explain">Das Bild und deine Hashtag-Liste gehen an %1$s, und nur, wenn du auf den Knopf tippst.</string>
+    <string name="hashtags_picture_ask">Vorschläge aus dem Bild holen</string>
+    <string name="hashtags_picture_asking">Bild wird angesehen …</string>
+    <string name="hashtags_picture_check">Vorschläge des Modells, bitte prüfen.</string>
+    <string name="hashtags_mine_none">Noch keine Hashtags. Gib oben einen ein oder füge welche unter Einstellungen → Hashtags hinzu.</string>
+    <string name="hashtags_by_use">Meistbenutzt</string>
+    <string name="hashtags_by_name">A–Z</string>
+    <string name="hashtags_new">neu</string>
+    <string name="hashtags_new_joins">neu; kommt nach dem Senden in deine Liste</string>
+    <string name="hashtags_new_once">neu; nur für diesen Beitrag</string>
+    <string name="hashtags_never_used">noch nicht benutzt</string>
+    <string name="hashtags_does_well">bekommt bei dir mehr Reaktionen (%1$d Beiträge)</string>
+    <string name="hashtags_goes_with">oft zusammen mit %1$s (%2$d Beiträge)</string>
+    <plurals name="hashtags_in_post">
+        <item quantity="one">%d Hashtag im Beitrag</item>
+        <item quantity="other">%d Hashtags im Beitrag</item>
+    </plurals>
+    <plurals name="hashtags_mine_explain">
+        <item quantity="one">%d Hashtag aus deiner Liste und deinen Beiträgen.</item>
+        <item quantity="other">%d Hashtags aus deiner Liste und deinen Beiträgen.</item>
+    </plurals>
+    <plurals name="hashtags_used">
+        <item quantity="one">einmal benutzt</item>
+        <item quantity="other">%d-mal benutzt</item>
+    </plurals>
+    <plurals name="hashtags_used_there">
+        <item quantity="one">dort einmal in der letzten Woche</item>
+        <item quantity="other">dort %d-mal in der letzten Woche</item>
+    </plurals>
     <string name="hashtags_add_source">Hashtags von %1$s hinzufügen</string>
     <string name="hashtags_source_none">Keine für diesen Beitrag – das {tags}-Rezept von %1$s unter Einstellungen → Platzhalter &amp; Quellen liefert nichts.</string>
-    <string name="hashtags_another">Weiterer Hashtag für diesen Beitrag</string>
-    <string name="hashtags_example">#politik</string>
-    <string name="hashtags_joins_settings">Kommt nach dem Senden zu Einstellungen → Hashtags.</string>
-    <string name="hashtags_this_post_only">Nur für diesen Beitrag.</string>
-    <string name="hashtags_add">Hashtag hinzufügen</string>
+    <string name="hashtags_insert">{tags} unter dem Text einfügen</string>
 
     <!-- Post options: visibility and alt text -->
     <string name="options_visibility">Sichtbarkeit</string>

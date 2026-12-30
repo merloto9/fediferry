@@ -23,6 +23,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.core.net.toUri
+import app.fediferry.data.model.AiKind
+import app.fediferry.channel.ChannelHashtags
+import app.fediferry.api.ActiveHashtagDto
 import app.fediferry.api.AltSuggestion
 import app.fediferry.api.AuthorizeResponse
 import app.fediferry.api.ChannelAccount
@@ -247,13 +250,44 @@ class PhoneBackend(private val context: Context) : PostBackend {
     }
 
     override suspend fun suggestAlt(postId: String, position: Int, modelId: String?): AltSuggestion {
-        val post = row(postId)
-        val asset = mediaOf(post).firstOrNull { it.position == position }?.let { dao.asset(it.assetId) } ?: throw ServerException(404, "not_found")
-        if (ServiceLocator.aiModels(context).pick(app.fediferry.data.model.AiKind.ALT_TEXT, modelId) == null) throw ServerException(409, "alt.no_model")
-        val bytes = withContext(Dispatchers.IO) { File(asset.path).readBytes() }
-        val text = ServiceLocator.visionProvider(context, modelId).describe(bytes, asset.mime)
+        val (bytes, mime) = picture(postId, position)
+        if (ServiceLocator.aiModels(context).pick(AiKind.ALT_TEXT, modelId) == null) throw ServerException(409, "alt.no_model")
+        val text = ServiceLocator.visionProvider(context, modelId).describe(bytes, mime)
             .getOrElse { throw ServerException(502, "alt.failed", mapOf("reason" to (it.message ?: it.javaClass.simpleName))) }
         return AltSuggestion(text)
+    }
+
+    override suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String?): List<String> {
+        val (bytes, mime) = picture(postId, position)
+        val provider = ServiceLocator.hashtagProvider(context, modelId) ?: throw ServerException(409, "alt.no_model")
+        return provider.suggest(bytes, mime, known)
+            .getOrElse { throw ServerException(502, "hashtags.failed", mapOf("reason" to (it.message ?: it.javaClass.simpleName))) }
+    }
+
+    private suspend fun picture(postId: String, position: Int): Pair<ByteArray, String> {
+        val asset = mediaOf(row(postId)).firstOrNull { it.position == position }?.let { dao.asset(it.assetId) }
+            ?: throw ServerException(404, "not_found")
+        return withContext(Dispatchers.IO) { File(asset.path).readBytes() } to asset.mime
+    }
+
+    override suspend fun activeHashtags(channelId: String, tags: List<String>): List<ActiveHashtagDto> =
+        askAboutHashtags(channelId) { reader, access -> reader.active(access, tags) }
+
+    override suspend fun searchHashtags(channelId: String, query: String): List<ActiveHashtagDto> =
+        askAboutHashtags(channelId) { reader, access -> reader.search(access, query) }
+
+    private suspend fun askAboutHashtags(
+        channelId: String,
+        ask: suspend (ChannelHashtags, ChannelAccess) -> List<ActiveHashtagDto>,
+    ): List<ActiveHashtagDto> {
+        val channel = dao.channels().firstOrNull { it.id == channelId } ?: throw ServerException(404, "not_found")
+        val reader = ChannelHashtags.forPlatform(Platform.fromName(channel.platform), ServiceLocator.http()) ?: return emptyList()
+        val access = insightAccess(channel) ?: throw ServerException(409, "channel.no_account")
+        return try {
+            ask(reader, access)
+        } catch (e: MastodonException) {
+            throw ServerException(502, "hashtags.unreachable")
+        }
     }
 
     // --- review ---------------------------------------------------------------------------

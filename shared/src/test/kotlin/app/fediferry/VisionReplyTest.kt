@@ -20,6 +20,7 @@
 package app.fediferry
 
 import app.fediferry.alt.VisionAltTextProvider
+import app.fediferry.alt.VisionModel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -51,7 +52,7 @@ class VisionReplyTest {
 
     @Test
     fun `a finished reply is the description`() {
-        val r = VisionAltTextProvider.parse(reply("A cat in a box. The caption reads: \"If I fits\".", "stop"))
+        val r = VisionModel.parse(reply("A cat in a box. The caption reads: \"If I fits\".", "stop"))
 
         assertEquals("A cat in a box. The caption reads: \"If I fits\".", r.text)
         assertTrue(!r.cutOff)
@@ -59,14 +60,14 @@ class VisionReplyTest {
 
     @Test
     fun `a reply the model had to stop is known to be cut off`() {
-        val r = VisionAltTextProvider.parse(reply("A cat sitting in a", "length"))
+        val r = VisionModel.parse(reply("A cat sitting in a", "length"))
 
         assertTrue(r.cutOff)
     }
 
     @Test
     fun `a model that thought until the limit and wrote nothing is cut off, not an error`() {
-        assertTrue(VisionAltTextProvider.parse(reply("", "length")).cutOff)
+        assertTrue(VisionModel.parse(reply("", "length")).cutOff)
     }
 
     @Test
@@ -75,12 +76,12 @@ class VisionReplyTest {
             {"type":"text","text":"A cat in a box. "},
             {"type":"text","text":"The caption reads: \"If I fits\"."}]},"finish_reason":"stop"}]}"""
 
-        assertEquals("A cat in a box. The caption reads: \"If I fits\".", VisionAltTextProvider.parse(body).text)
+        assertEquals("A cat in a box. The caption reads: \"If I fits\".", VisionModel.parse(body).text)
     }
 
     @Test
     fun `an empty finished reply is an error`() {
-        assertTrue(runCatching { VisionAltTextProvider.parse(reply("  ", "stop")) }.isFailure)
+        assertTrue(runCatching { VisionModel.parse(reply("  ", "stop")) }.isFailure)
     }
 
     // --- the whole request, against a fake endpoint ------------------------
@@ -95,7 +96,7 @@ class VisionReplyTest {
         val text = provider(http).describe(ByteArray(8), "image/png").getOrThrow()
 
         assertEquals("A cat sitting in a cardboard box.", text)
-        assertEquals(listOf(VisionAltTextProvider.FIRST_BUDGET, VisionAltTextProvider.RETRY_BUDGET), budgets)
+        assertEquals(listOf(VisionModel.FIRST_BUDGET, VisionModel.RETRY_BUDGET), budgets)
     }
 
     @Test
@@ -115,8 +116,8 @@ class VisionReplyTest {
 
         provider(http).describe(ByteArray(8), "image/png").getOrThrow()
 
-        assertEquals(listOf(VisionAltTextProvider.FIRST_BUDGET), budgets)
-        assertTrue("a thinking model needs more than the old 300", VisionAltTextProvider.FIRST_BUDGET >= 2048)
+        assertEquals(listOf(VisionModel.FIRST_BUDGET), budgets)
+        assertTrue("a thinking model needs more than the old 300", VisionModel.FIRST_BUDGET >= 2048)
     }
 
     // --- Mastodon's limit ----------------------------------------------------
@@ -139,10 +140,12 @@ class VisionReplyTest {
     // --- fake endpoint -------------------------------------------------------
 
     private fun provider(http: OkHttpClient) = VisionAltTextProvider(
-        client = http,
-        endpoint = "https://llm.example/v1/chat/completions",
-        model = "gemini-3.8-flash",
-        apiKey = "k",
+        VisionModel(
+            client = http,
+            endpoint = "https://llm.example/v1/chat/completions",
+            model = "gemini-3.8-flash",
+            apiKey = "k",
+        ),
         prompt = "Describe this image.",
     )
 

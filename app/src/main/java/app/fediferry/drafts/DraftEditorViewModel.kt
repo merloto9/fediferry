@@ -44,6 +44,7 @@ import app.fediferry.media.cleanup.TreatmentKind
 import java.util.UUID
 import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.Hashtags
+import app.fediferry.api.PostStatsDto
 import app.fediferry.data.model.PlaceholderKey
 import app.fediferry.template.TemplateSpec
 import app.fediferry.di.ServiceLocator
@@ -88,6 +89,8 @@ data class DraftEditorState(
     val hashtagList: List<String> = emptyList(),
     val hashtagUses: Map<String, Int> = emptyMap(),
     val rememberSentHashtags: Boolean = false,
+    /** Each channel's own posts, which hashtags are suggested from; empty until read. */
+    val hashtagPosts: Map<String, List<PostStatsDto>> = emptyMap(),
     val profiles: List<CleanupProfile> = emptyList(),
     /** Alt-text models, and the one picked for this post; null is the default from Settings. */
     val altModels: List<AiModel> = emptyList(),
@@ -161,6 +164,8 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             reload()
             acquire(force = false)
             keepAlive = viewModelScope.launch { keepAlive() }
+            // Last, and never waited for: reading a channel's posts may take a while.
+            HashtagHistory(getApplication()).load(api) { posts -> _state.update { it.copy(hashtagPosts = posts) } }
         }
     }
 
@@ -270,10 +275,10 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
         post.copy(hashtags = next)
     }
 
-    fun addHashtag(raw: String): Boolean {
-        val tag = Hashtags.normalize(raw) ?: return false
-        edit { it.copy(hashtags = Hashtags.union(it.hashtags, listOf(tag))) }
-        return true
+    /** What the hashtag picker was closed with. */
+    fun setHashtags(tags: List<String>, addSource: Boolean) {
+        val post = _state.value.post ?: return
+        if (tags != post.hashtags || addSource != post.addSourceHashtags) edit { it.copy(hashtags = tags, addSourceHashtags = addSource) }
     }
 
     /** The hashtags this draft's source offers, whether or not they are ticked. */
@@ -284,18 +289,9 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
         return TemplateEngine.sourceHashtags(template, s.placeholderKeys, inputs(post))
     }
 
-    /** Adds or takes away the source's hashtags, keeping any the template picked too. */
-    fun setAddSourceHashtags(on: Boolean) {
-        val fromSource = sourceHashtags()
-        val templateTags = _state.value.template?.hashtagList.orEmpty()
-        edit { post ->
-            val next = if (on) {
-                Hashtags.union(post.hashtags, fromSource)
-            } else {
-                post.hashtags.filterNot { Hashtags.contains(fromSource, it) && !Hashtags.contains(templateTags, it) }
-            }
-            post.copy(addSourceHashtags = on, hashtags = next)
-        }
+    /** Gives the picked hashtags a place in the text, below it. */
+    fun insertTags() = edit { post ->
+        post.copy(body = listOf(post.body.trimEnd(), PostValidator.TAGS).filter { it.isNotEmpty() }.joinToString("\n\n"))
     }
 
     /** Takes a link that may name its sharer out of the text. */

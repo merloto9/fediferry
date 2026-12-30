@@ -84,6 +84,11 @@ class ServerBackend(
     override suspend fun derive(assetId: String, request: DeriveRequest) = client.derive(assetId, request)
     override suspend fun suggestAlt(postId: String, position: Int, modelId: String?) = client.suggestAlt(postId, position, modelId)
 
+    override suspend fun activeHashtags(channelId: String, tags: List<String>) = client.activeHashtags(channelId, tags)
+    override suspend fun searchHashtags(channelId: String, query: String) = client.searchHashtags(channelId, query)
+    override suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String?) =
+        client.suggestHashtags(postId, position, known, modelId).hashtags
+
     override suspend fun markReady(id: String, version: Long) = client.markReady(id, version)
     override suspend fun backToDraft(id: String) = client.backToDraft(id)
     override suspend fun sortForReview(id: String, patch: ReviewPatch) = client.sortForReview(id, patch)

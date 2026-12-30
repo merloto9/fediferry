@@ -44,9 +44,9 @@ data class ShelvedInsights(
  * another project's numbers are replaced, never shown. In the cache folder,
  * since all of it can be read again.
  */
-class InsightsShelf(context: Context) {
+class InsightsShelf(context: Context, name: String = "shown") {
 
-    private val file = File(context.cacheDir, "insights/shown.json")
+    private val file = File(context.cacheDir, "insights/$name.json")
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun load(project: String): ShelvedInsights? = withContext(Dispatchers.IO) {

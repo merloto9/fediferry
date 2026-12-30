@@ -89,7 +89,7 @@
 
     <!-- Placeholder help dialog -->
     <string name="help_title">Placeholders</string>
-    <string name="help_tags_what">The post\'s hashtags: the template\'s picks, plus any a source adds. Filled when the post is sent, so it stays {tags} in the editor — change the hashtags with Adjust Hashtags next to the template.</string>
+    <string name="help_tags_what">The post\'s hashtags: the template\'s picks, plus any a source adds. Filled when the post is sent, so it stays {tags} in the editor — change the hashtags above the text.</string>
     <string name="help_tags_empty">Empty when no hashtags are picked.</string>
     <string name="help_link_what">The permalink of the post that was shared.</string>
     <string name="help_link_empty">Empty unless a link came with the share. Instagram\'s share sheet sends one; a plain screenshot does not.</string>

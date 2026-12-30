@@ -20,6 +20,9 @@
 package app.fediferry.server
 
 import app.fediferry.alt.VisionAltTextProvider
+import app.fediferry.alt.VisionHashtagProvider
+import app.fediferry.alt.VisionModel
+import app.fediferry.api.HashtagSuggestions
 import app.fediferry.api.AltSuggestion
 import app.fediferry.api.LockDto
 import app.fediferry.api.PlaceholderKeyData
@@ -489,16 +492,31 @@ class Posts(
 
     /** Asks the project's alt-text model to describe one picture; the client decides whether to keep it. */
     suspend fun suggestAlt(projectId: String, postId: String, position: Int, modelId: String? = null): AltSuggestion {
+        val (bytes, mime) = picture(projectId, postId, position)
+        val text = VisionAltTextProvider(vision(projectId, modelId), VISION_PROMPT).describe(bytes, mime)
+            .getOrElse { throw ApiException(HttpStatusCode.BadGateway, "alt.failed", mapOf("reason" to (it.message ?: it.javaClass.simpleName))) }
+        return AltSuggestion(text)
+    }
+
+    /** Asks the same model for hashtags; [known] are the user's own, which it should prefer. */
+    suspend fun suggestHashtags(projectId: String, postId: String, position: Int, known: List<String>, modelId: String?): HashtagSuggestions {
+        val (bytes, mime) = picture(projectId, postId, position)
+        val tags = VisionHashtagProvider(vision(projectId, modelId)).suggest(bytes, mime, known)
+            .getOrElse { throw ApiException(HttpStatusCode.BadGateway, "hashtags.failed", mapOf("reason" to (it.message ?: it.javaClass.simpleName))) }
+        return HashtagSuggestions(tags)
+    }
+
+    private fun picture(projectId: String, postId: String, position: Int): Pair<ByteArray, String> {
         val m = db.postMediaQueries.forPost(projectId, postId).executeAsList().firstOrNull { it.position == position.toLong() }
             ?: throw ApiException.notFound("post_media")
         val asset = media.byId(projectId, m.asset_id) ?: throw ApiException.notFound("media")
-        // The model picked for this post, else the project's default.
+        return media.file(projectId, asset.sha256).readBytes() to asset.mime
+    }
+
+    /** The alt-text model picked for this post, else the project's default. */
+    private fun vision(projectId: String, modelId: String?): VisionModel {
         val model = pickModel(settings, projectId, "ALT_TEXT", modelId) ?: throw ApiException(HttpStatusCode.Conflict, "alt.no_model")
-        val key = secrets.get(projectId, SecretIds.aiModel(model.id)).orEmpty()
-        val bytes = media.file(projectId, asset.sha256).readBytes()
-        val text = VisionAltTextProvider(http, model.endpoint, model.model, key, VISION_PROMPT).describe(bytes, asset.mime)
-            .getOrElse { throw ApiException(HttpStatusCode.BadGateway, "alt.failed", mapOf("reason" to (it.message ?: it.javaClass.simpleName))) }
-        return AltSuggestion(text)
+        return VisionModel(http, model.endpoint, model.model, secrets.get(projectId, SecretIds.aiModel(model.id)).orEmpty())
     }
 
     // --- settings ------------------------------------------------------------------

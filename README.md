@@ -262,11 +262,28 @@ lint's MissingTranslation check names any string still missing.
 ### Hashtags
 
 *Settings → Hashtags* keeps one list for everything, in alphabetical order;
-each template ticks the ones its topic uses. The editor's list is in order of
-use instead — the hashtag sent most often first, ties alphabetically — counted
-from every post that went out, including the ones sent before this existed. In the editor, *Adjust Hashtags* beside the template opens
-the whole list with the template's picks ticked — tick more, untick some, or
-type one just for this post.
+each template ticks the ones its topic uses. In the editor a post's hashtags
+stand above the text: tap one to take it out, or *Add* for more. That opens a
+sheet of fixed height with the picked ones on top, a search, and pages to swipe
+through:
+
+| Page | What it offers | From |
+|---|---|---|
+| For you | the best of the next three; of the active ones only your own | |
+| Goes with | often used together with the picked ones | the channel's own posts of the last 90 days |
+| Does well | their posts usually got clearly more than others | the same |
+| Active now | the instance's trends, and how much your own are used | the channel's instance |
+| From the picture | what an alt-text model suggests, only when you ask it to | the picture and your hashtag list, sent to that model |
+| Mine | the whole list, and every hashtag used without being on it | Settings, the count of sent posts, your posts |
+| Source | the source's own hashtags | only for posts that came from one |
+
+*Goes with* and *Does well* (`HashtagAdvice`) need at least ten posts on the
+channel, which are normally read once a day. They show what went together, not
+what caused it, so nothing is ticked by itself. The search goes through *Mine*
+at once, offline too; from two letters on it also asks the instance. Both the
+search and *Active now* go out without your account's token, unless the
+instance only answers its members. A page that cannot be filled says why, and
+the rest keeps working.
 
 `{tags}` is reserved: it cannot be renamed or deleted, and it is filled only
 when the post is sent. Until then the editor shows `{tags}` itself, with a line
@@ -275,7 +292,7 @@ last moment — and a `{tags}` typed anywhere in the text works too. Its recipe
 under each source module adds that source's own hashtags: set 9GAG's to
 `{hashtags}` and a post's 9GAG tags arrive ticked beside the template's.
 *Add the source's hashtags* decides whether they join: on the template for its
-posts by default, and in the editor's panel for one post.
+posts by default, and on the picker's Source page for one post.
 
 ### Sources
 

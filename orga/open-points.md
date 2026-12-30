@@ -9,8 +9,6 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
 - **Confirm that a post went out.** Without a server, `PhonePublishWorker`
   only notifies when sending finally failed. Show "Posted" with a link to the
   post, or "Scheduled for …".
-- **Warn about hashtags that will not be posted.** When hashtags are picked
-  but the text has no `{tags}`, the editor says nothing.
 - **Copy a planned post to a draft.** Taking back a post Mastodon holds always
   cancels it there; there is no way to make a draft and keep the plan.
 - **Delete a planned post in one step.** Today it has to go back to review

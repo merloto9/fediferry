@@ -35,6 +35,7 @@
     <string name="ready_alt_too_long">The alt text of picture %1$s is %2$s characters long; the channel takes %3$s.</string>
     <string name="ready_no_content_warning">The channel doesn\'t take content warnings.</string>
     <string name="ready_unknown_placeholder">%1$s isn\'t a placeholder anything fills in, so it would be posted as written.</string>
+    <string name="ready_hashtags_left_out">Not in the post: %1$s. The text has no {tags} where they would go.</string>
     <string name="ready_no_alt">Picture %1$s has no alt text.</string>
     <string name="ready_link_may_identify">The link may name whoever shared it.</string>
     <string name="ready_no_account">Connect an account to this channel in Settings → Channels.</string>

@@ -20,7 +20,10 @@
 package app.fediferry.client
 
 import app.fediferry.api.ImportAccountRequest
+import app.fediferry.api.ActiveHashtagDto
 import app.fediferry.api.AltSuggestion
+import app.fediferry.api.HashtagSuggestionRequest
+import app.fediferry.api.HashtagSuggestions
 import app.fediferry.api.AltSuggestionRequest
 import app.fediferry.api.LabelDto
 import app.fediferry.api.PlanRequest
@@ -227,6 +230,16 @@ class ServerClient(
 
     suspend fun suggestAlt(postId: String, position: Int, modelId: String? = null): AltSuggestion =
         post("posts/$postId/media/$position/alt-suggestion", json.encodeToString(AltSuggestionRequest(modelId)))
+
+    /** What is used on the channel's instance at the moment, and how much each of [tags] is; an older server answers 404. */
+    suspend fun activeHashtags(channelId: String, tags: List<String>): List<ActiveHashtagDto> =
+        get("channels/${encode(channelId)}/hashtags", query = mapOf("tags" to tags.joinToString(",")))
+
+    suspend fun searchHashtags(channelId: String, query: String): List<ActiveHashtagDto> =
+        get("channels/${encode(channelId)}/hashtags", query = mapOf("q" to query))
+
+    suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String? = null): HashtagSuggestions =
+        post("posts/$postId/media/$position/hashtag-suggestion", json.encodeToString(HashtagSuggestionRequest(modelId, known)))
 
     /** A new picture made from [assetId]: cropped and/or cleaned. The original stays as it is. */
     suspend fun derive(assetId: String, request: DeriveRequest): MediaAssetDto = post("media/$assetId/derive", json.encodeToString(request))

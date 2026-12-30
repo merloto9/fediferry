@@ -19,6 +19,7 @@
  */
 package app.fediferry.server
 
+import app.fediferry.channel.ChannelHashtags
 import app.fediferry.channel.ChannelInsights
 import app.fediferry.channel.ChannelPublisher
 import app.fediferry.channel.MastodonPublisher
@@ -80,6 +81,7 @@ class Services(
     publisher: ChannelPublisher = MastodonPublisher(outboundHttp),
     detector: PlatformDetector = PlatformDetector(outboundHttp),
     insightsReader: (Platform?) -> ChannelInsights? = { ChannelInsights.forPlatform(it, outboundHttp) },
+    hashtagReader: (Platform?) -> ChannelHashtags? = { ChannelHashtags.forPlatform(it, outboundHttp) },
 ) {
     val projects = Projects(storage, clock)
     val feed = ChangeFeed(storage, clock)
@@ -94,6 +96,7 @@ class Services(
     val publishing = Publishing(storage, feed, posts, channels, media, settings, publisher, clock, mastodonQueue::heldTimes)
         .also { mastodonQueue.publishing = it }
     val insights = Insights(storage, channels, insightsReader, clock)
+    val hashtags = HashtagLookup(storage, channels, hashtagReader)
 
     init {
         bindSealedValues()
@@ -182,7 +185,7 @@ fun Application.fediferry(services: Services) {
 
     routing {
         route(Api.PREFIX) {
-            get("/health") { call.respond(Health(version = services.version, features = listOf(Features.POST_IMPORT, Features.PROJECT_OPTIONS, Features.INSIGHTS))) }
+            get("/health") { call.respond(Health(version = services.version, features = listOf(Features.POST_IMPORT, Features.PROJECT_OPTIONS, Features.INSIGHTS, Features.HASHTAGS))) }
 
             authenticate("project") {
                 get("/project") {
@@ -197,6 +200,7 @@ fun Application.fediferry(services: Services) {
                 channelRoutes(services)
                 postRoutes(services)
                 insightsRoutes(services)
+                hashtagRoutes(services)
 
                 get("/changes") {
                     val since = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L

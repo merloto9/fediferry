@@ -11,10 +11,22 @@ Obtainium installs.
 ## [Unreleased]
 
 App and server work in any combination; an older server reads only the last
-90 days for Analyze, and reads them as slowly as before.
+90 days for Analyze, and reads them as slowly as before. The hashtag picker
+needs a server of this version for what is active on the instance, the search
+there and suggestions from the picture; the rest works with an older one.
 
 ### Added
 
+- **Picking hashtags is new.** The editor shows a post's hashtags above the
+  text; *Add* opens a sheet that stays the same height however many hashtags
+  there are, with a search and pages to swipe through: a mix for you, ones that
+  often go with those picked, ones whose posts do well for you, ones active on
+  your instance, suggestions from the picture by your alt-text model (only when
+  you ask), and every hashtag you have ever used, by use or A–Z. Nothing is
+  ticked by itself.
+- The search also finds hashtags on the channel's instance.
+- The editor says when picked hashtags would not be posted because the text has
+  no `{tags}`, and inserts it with a tap.
 - Analyze takes any period within the last year: 7, 30, 90 or 365 days, this
   month, last month, or a first and last day of your choice. Periods are whole
   days in your time.

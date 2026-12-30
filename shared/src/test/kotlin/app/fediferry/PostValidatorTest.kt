@@ -82,6 +82,16 @@ class PostValidatorTest {
         assertEquals(listOf(PostValidator.NEEDS_MEDIA), codes(post(media = emptyList()), channel.copy(limits = PlatformLimits(textOnly = false))))
 
     @Test
+    fun `picked hashtags without a place in the text warn, ones written out do not`() {
+        val v = PostValidator.check(post(body = "Look #Meme", tags = listOf("#meme", "#cats")), channel).single()
+        assertEquals(PostValidator.HASHTAGS_LEFT_OUT, v.code)
+        assertEquals("#cats", v.args["names"])
+        assertFalse(v.blocking)
+        assertTrue(PostValidator.check(post(body = "Look {tags}", tags = listOf("#cats", "#2026")), channel).isEmpty())
+        assertTrue(PostValidator.check(post(body = "Look", tags = emptyList()), channel).isEmpty())
+    }
+
+    @Test
     fun `a misspelt placeholder warns`() {
         val v = PostValidator.check(post(body = "{captoin} {tags}"), channel, listOf("caption")).single()
         assertEquals(PostValidator.UNKNOWN_PLACEHOLDER, v.code)

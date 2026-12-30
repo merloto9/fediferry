@@ -40,6 +40,7 @@ import java.io.File
 import java.nio.file.Files
 import java.time.Instant
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Reading an account again and again: nothing missing, nothing twice, and little of it fetched. */
 class IncrementalInsightsTest {
@@ -54,7 +55,8 @@ class IncrementalInsightsTest {
     private var favourites = 1
     private var notificationsStatus = 200
     private var failAfter = Int.MAX_VALUE
-    private val asked = Collections.synchronizedList(mutableListOf<HttpUrl>())
+    // Counted while other requests, side by side, still add to it.
+    private val asked = CopyOnWriteArrayList<HttpUrl>()
 
     private fun at(id: Int) = Instant.ofEpochMilli(now + (id - 10_000) * hour).toString()
     private fun since(hours: Int) = now - hours * hour

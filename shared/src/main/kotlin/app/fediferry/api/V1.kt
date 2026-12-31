@@ -56,6 +56,9 @@ object Features {
 
     /** `GET /insights` and the daily follower counts behind it, for Analyze. */
     const val INSIGHTS = "insights"
+
+    /** `GET /channels/{id}/hashtags` and hashtag suggestions from a picture, for the editor. */
+    const val HASHTAGS = "hashtags"
 }
 
 /** `GET /project` — the project the token belongs to. */

@@ -5,6 +5,18 @@
     <string name="analyze_refresh">Neu lesen</string>
     <string name="analyze_loading">Deine Kanäle werden gelesen …</string>
     <string name="analyze_days">%1$d Tage</string>
+    <string name="analyze_custom">Zeitraum …</string>
+    <string name="analyze_this_month">Dieser Monat</string>
+    <string name="analyze_last_month">Letzter Monat</string>
+    <string name="analyze_range">%1$s – %2$s</string>
+    <string name="analyze_range_apply">Übernehmen</string>
+    <string name="analyze_range_cancel">Abbrechen</string>
+    <string name="analyze_as_of">Stand: %1$s</string>
+    <string name="analyze_as_of_loading">Stand: %1$s · neueste Zahlen werden gelesen …</string>
+    <string name="analyze_as_of_failed">Stand: %1$s · konnte nicht aktualisiert werden</string>
+    <string name="analyze_starts_at">Diese Zahlen reichen bisher nur bis zum %1$s zurück.</string>
+    <string name="analyze_more_back">Vollständig erst ab dem %1$s. „Neu lesen“ holt weiter Zurückliegendes nach.</string>
+    <string name="analyze_partial">Gerade ließ sich nicht alles lesen. Einige Zahlen können fehlen oder veraltet sein.</string>
     <string name="analyze_all_channels">Alle Kanäle</string>
     <string name="analyze_no_channels">Noch ist kein Kanal mit einem Konto verbunden. Verbinde einen unter Einstellungen → Kanäle, um hier seine Zahlen zu sehen.</string>
     <string name="analyze_unreadable">Die Zahlen konnten gerade nicht gelesen werden.</string>
@@ -20,9 +32,9 @@
     <string name="analyze_posts">Beiträge</string>
     <string name="analyze_posts_detail">in diesem Zeitraum</string>
     <string name="analyze_per_post">Pro Beitrag</string>
-    <string name="analyze_per_post_detail">Favoriten, Boosts, Antworten</string>
+    <string name="analyze_per_post_detail">Favoriten, Boosts, Antworten bis heute</string>
     <string name="analyze_interactions">Reaktionen</string>
-    <string name="analyze_interactions_detail">inkl. neuer Follower</string>
+    <string name="analyze_interactions_detail">in diesem Zeitraum, auch auf ältere Beiträge, inkl. neuer Follower</string>
 
     <string name="analyze_growth_title">Follower-Entwicklung</string>
     <string name="analyze_growth_empty">Die Entwicklung zeigt sich ab dem ersten Tag, an dem FediFerry eine Zahl notiert hat. Es notiert eine am Tag.</string>

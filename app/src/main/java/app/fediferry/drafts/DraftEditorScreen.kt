@@ -19,7 +19,6 @@
  */
 package app.fediferry.drafts
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -103,7 +100,10 @@ import app.fediferry.ui.StableTextField
 import app.fediferry.ui.VisibilityPicker
 import app.fediferry.ui.crop.CropCanvas
 import app.fediferry.ui.crop.NormalisedCrop
-import app.fediferry.ui.editor.HashtagPanel
+import app.fediferry.ui.editor.HashtagOffer
+import app.fediferry.ui.editor.HashtagSection
+import app.fediferry.ui.editor.HashtagSheet
+import app.fediferry.ui.editor.PostsRead
 import app.fediferry.ui.typingInsets
 import coil3.compose.AsyncImage
 import java.text.DateFormat
@@ -199,33 +199,8 @@ fun DraftEditorScreen(
                 )
             }
 
-            var showHashtags by remember { mutableStateOf(false) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RewriteButton(state, enabled = editable, onConfirm = viewModel::rewriteFromChannel)
-                TextButton(onClick = { showHashtags = !showHashtags }, enabled = editable) {
-                    Text(stringResource(R.string.editor_adjust_hashtags))
-                    Icon(
-                        if (showHashtags) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = stringResource(if (showHashtags) R.string.editor_close else R.string.editor_open),
-                        modifier = Modifier.padding(start = 4.dp).size(18.dp),
-                    )
-                }
-            }
-            AnimatedVisibility(visible = showHashtags && editable) {
-                HashtagPanel(
-                    key = post.id,
-                    picked = post.hashtags,
-                    origin = ContentSource.fromName(post.origin),
-                    addSourceHashtags = post.addSourceHashtags,
-                    hashtagList = state.hashtagList,
-                    onToggle = viewModel::toggleHashtag,
-                    onAdd = viewModel::addHashtag,
-                    sourceHashtags = viewModel.sourceHashtags(),
-                    onAddSourceHashtags = viewModel::setAddSourceHashtags,
-                    remembersNewHashtags = state.rememberSentHashtags,
-                    uses = state.hashtagUses,
-                )
-            }
+            Hashtags(state, post, viewModel)
+            RewriteButton(state, enabled = editable, onConfirm = viewModel::rewriteFromChannel)
 
             StableTextField(
                 key = post.id to editable,
@@ -242,6 +217,9 @@ fun DraftEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            val leftOut = PostValidator.hashtagsLeftOut(post)
+            if (leftOut.isNotEmpty()) HashtagsLeftOut(leftOut, enabled = editable, onInsert = viewModel::insertTags)
 
             val link = post.sourceUrl
             if (post.linkMayIdentify && link != null && link in post.body) {
@@ -265,7 +243,8 @@ fun DraftEditorScreen(
 
             ChannelPicker(state, enabled = editable, onPick = viewModel::setChannel)
 
-            val issues = (state.issues + state.refusals).distinctBy { it.code to it.args }
+            // The hashtags have their own note, with its remedy, right below the text.
+            val issues = (state.issues + state.refusals).distinctBy { it.code to it.args }.filterNot { it.code == PostValidator.HASHTAGS_LEFT_OUT }
             if (issues.isNotEmpty()) Issues(issues)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = { viewModel.close(onDone) }, modifier = Modifier.weight(1f)) {
@@ -561,6 +540,80 @@ private fun ChannelPicker(state: DraftEditorState, enabled: Boolean, onPick: (St
                     onClick = { open = false; focus.clearFocus(); onPick(channel.id) },
                 )
             }
+        }
+    }
+}
+
+/** The post's hashtags, and the picker for them. The picker's state is read here, so its picks do not redraw the whole screen. */
+@Composable
+private fun Hashtags(state: DraftEditorState, post: PostDto, viewModel: DraftEditorViewModel, picker: HashtagPickerViewModel = viewModel()) {
+    val focus = LocalFocusManager.current
+    val picking by picker.state.collectAsState()
+    val offer = remember(state.hashtagList, state.hashtagUses, state.hashtagPosts, state.hashtagPostsLoading, state.altModel, state.channels, post) {
+        HashtagOffer(
+            list = state.ownHashtags,
+            uses = state.hashtagUses,
+            channelPosts = state.hashtagPosts[post.channelId].orEmpty(),
+            allPosts = state.hashtagPosts.values.flatten(),
+            postsRead = when {
+                state.channel?.account == null -> PostsRead.NO_ACCOUNT
+                post.channelId in state.hashtagPosts -> PostsRead.YES
+                state.hashtagPostsLoading -> PostsRead.NOT_YET
+                else -> PostsRead.FAILED
+            },
+            origin = ContentSource.fromName(post.origin),
+            fromSource = viewModel.sourceHashtags(),
+            fromChannel = state.template?.hashtagList.orEmpty(),
+            modelName = state.altModel?.name,
+            hasPicture = post.media.isNotEmpty(),
+            remembersNew = state.rememberSentHashtags,
+        )
+    }
+    HashtagSection(
+        picked = post.hashtags,
+        enabled = state.editable,
+        onRemove = viewModel::toggleHashtag,
+        onAdd = {
+            // The sheet settles back to hidden if the keyboard closes underneath it.
+            focus.clearFocus()
+            picker.open(
+                picked = post.hashtags,
+                addSource = post.addSourceHashtags,
+                channelId = post.channelId,
+                pictureId = post.media.firstOrNull()?.asset?.id,
+                ask = post.hashtags + offer.mine().map { it.tag },
+            )
+        },
+    )
+    // Another phone took the draft over: there is nothing left to pick for.
+    LaunchedEffect(state.editable) { if (!state.editable) picker.close() }
+    if (picking.open && state.editable) {
+        HashtagSheet(
+            state = picking,
+            offer = offer,
+            picker = picker,
+            onAskAboutPicture = {
+                post.media.firstOrNull()?.let { picker.askAboutPicture(post.id, it.position, state.hashtagList, state.altModelId) }
+            },
+            onClose = {
+                // Read now: the sheet calls this when it is gone, and one more may have been ticked on its way out.
+                val last = picker.state.value
+                viewModel.setHashtags(last.picked, last.addSource)
+                picker.close()
+            },
+        )
+    }
+}
+
+/** Hashtags are picked, but the text has no place for them: they would silently stay behind. */
+@Composable
+private fun HashtagsLeftOut(tags: List<String>, enabled: Boolean, onInsert: () -> Unit) {
+    // A focused field would keep its own text over the inserted one.
+    val focus = LocalFocusManager.current
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(stringResource(R.string.ready_hashtags_left_out, tags.joinToString(" ")), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { focus.clearFocus(); onInsert() }, enabled = enabled) { Text(stringResource(R.string.hashtags_insert)) }
         }
     }
 }

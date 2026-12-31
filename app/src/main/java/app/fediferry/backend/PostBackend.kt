@@ -19,6 +19,7 @@
  */
 package app.fediferry.backend
 
+import app.fediferry.api.ActiveHashtagDto
 import app.fediferry.api.AltSuggestion
 import app.fediferry.api.AuthorizeResponse
 import app.fediferry.api.ChannelDto
@@ -97,6 +98,18 @@ interface PostBackend {
     /** Describes a picture with the alt-text model [modelId], or the default one when null. */
     suspend fun suggestAlt(postId: String, position: Int, modelId: String? = null): AltSuggestion
 
+    /**
+     * What is used on the channel's instance at the moment: its trends, and
+     * how much each of [tags] is used. Fails on a server too old to know.
+     */
+    suspend fun activeHashtags(channelId: String, tags: List<String>): List<ActiveHashtagDto>
+
+    /** Hashtags the channel's instance knows for [query]. */
+    suspend fun searchHashtags(channelId: String, query: String): List<ActiveHashtagDto>
+
+    /** Hashtags for a picture from an alt-text model, preferring those of [known] that fit. */
+    suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String? = null): List<String>
+
     // --- review ---------------------------------------------------------------------------
 
     /** Freezes a draft for review; refused with the violations its channel would not take. */
@@ -133,7 +146,7 @@ interface PostBackend {
     /** The latest posts that went out, as their channels have them. */
     suspend fun published(limit: Int = 20): PublishedPage
 
-    /** Analyze: every channel's numbers over the last [days] days, read from the instances now. */
+    /** Analyze: every channel's numbers over the last [days] days (at most 365), read from the instances now. */
     suspend fun insights(days: Int): InsightsPage
 
     // --- channels ------------------------------------------------------------------------------

@@ -84,6 +84,11 @@ class ServerBackend(
     override suspend fun derive(assetId: String, request: DeriveRequest) = client.derive(assetId, request)
     override suspend fun suggestAlt(postId: String, position: Int, modelId: String?) = client.suggestAlt(postId, position, modelId)
 
+    override suspend fun activeHashtags(channelId: String, tags: List<String>) = client.activeHashtags(channelId, tags)
+    override suspend fun searchHashtags(channelId: String, query: String) = client.searchHashtags(channelId, query)
+    override suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String?) =
+        client.suggestHashtags(postId, position, known, modelId).hashtags
+
     override suspend fun markReady(id: String, version: Long) = client.markReady(id, version)
     override suspend fun backToDraft(id: String) = client.backToDraft(id)
     override suspend fun sortForReview(id: String, patch: ReviewPatch) = client.sortForReview(id, patch)
@@ -100,7 +105,8 @@ class ServerBackend(
     override suspend fun updateSchedule(id: String, input: ScheduleInput) = client.updateSchedule(id, input)
     override suspend fun deleteSchedule(id: String) = client.deleteSchedule(id)
     override suspend fun published(limit: Int) = read { client.published(limit) }
-    override suspend fun insights(days: Int) = read { client.insights(days) }
+    // Not through read: it is slow, and its running out of time does not mean the server is gone.
+    override suspend fun insights(days: Int) = client.insights(days)
 
     override suspend fun channels() = read { client.channels() }
     override suspend fun createChannel(input: ChannelInput) = client.createChannel(input)

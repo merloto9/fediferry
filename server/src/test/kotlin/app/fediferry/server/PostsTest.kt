@@ -27,6 +27,7 @@ import app.fediferry.api.CleanupArea
 import app.fediferry.api.CropRect
 import app.fediferry.api.DeriveRequest
 import app.fediferry.api.DeviceRegistration
+import app.fediferry.api.HashtagSuggestionRequest
 import app.fediferry.api.IngestResult
 import app.fediferry.api.LockDto
 import app.fediferry.api.MediaAssetDto
@@ -250,6 +251,10 @@ class PostsTest {
         val response = client.post("/api/v1/posts/${post.id}/media/0/alt-suggestion") { bearerAuth(token) }
         assertEquals(HttpStatusCode.Conflict, response.status)
         assertEquals("alt.no_model", response.body<ApiErrorBody>().code)
+        val hashtags = client.post("/api/v1/posts/${post.id}/media/0/hashtag-suggestion") {
+            bearerAuth(token); contentType(ContentType.Application.Json); setBody(HashtagSuggestionRequest())
+        }
+        assertEquals("alt.no_model", hashtags.body<ApiErrorBody>().code)
     }
 
     @Test

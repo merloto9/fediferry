@@ -10,20 +10,58 @@ Obtainium installs.
 
 ## [Unreleased]
 
+App and server work in any combination; an older server reads only the last
+90 days for Analyze, and reads them as slowly as before. The hashtag picker
+needs a server of this version for what is active on the instance, the search
+there and suggestions from the picture; the rest works with an older one.
+
 ### Added
 
+- **Picking hashtags is new.** The editor shows a post's hashtags above the
+  text; *Add* opens a sheet that stays the same height however many hashtags
+  there are, with a search and pages to swipe through: a mix for you, ones that
+  often go with those picked, ones whose posts do well for you, ones active on
+  your instance, suggestions from the picture by your alt-text model (only when
+  you ask), and every hashtag you have ever used, by use or A–Z. Nothing is
+  ticked by itself. After the update your list, how often each hashtag was sent
+  and what your channels start posts with are all there; the rest comes from the
+  posts already on your channels, read when the app first opens.
+- The search also finds hashtags on the channel's instance.
+- The editor says when picked hashtags would not be posted because the text has
+  no `{tags}`, and inserts it with a tap.
+- Analyze takes any period within the last year: 7, 30, 90 or 365 days, this
+  month, last month, or a first and last day of your choice. Periods are whole
+  days in your time.
+- Analyze says when its numbers were read, that newer ones are on their way or
+  could not be read, and when they do not reach back over the whole period.
 - **Nightly builds** of what is on `main`, for testing new features early.
   *FediFerry Nightly* is an app of its own next to the release, with its own
   data. Signing in through a FediFerry server needs a server with this change.
 
 ### Changed
 
+- **Drafts and Review show posts as a grid of pictures**, three in a row and up
+  to the edge, without text, channel or labels below them. Folders in Review
+  stand in a row above. A post without a picture shows its text.
+- Drafts and Review have a search in place of the title, for text, hashtags,
+  picture descriptions, channels, sources, labels and folders, and filters for
+  channel, hashtag, label, source and missing picture descriptions, each with
+  how many posts are left. In Review a search looks into the folders too.
+- *Back* first ends a selection or search in Drafts and Review.
+- Analyze loads faster. It reads posts and interactions side by side, fetches
+  only the interactions that are new, keeps the last numbers over a restart of
+  the app, and switches to a shorter period without reading again.
 - App and server are released together, and only when both pass: the signed
   APK has to update the last release in place, and the server has to take over
   its data.
 
 ### Fixed
 
+- Analyze counted at most the latest 800 interactions and 400 posts without
+  saying so. It now reads up to 2,400 interactions and more posts at a time,
+  goes further back with each reading, and says from when on it is complete.
+- A reply to a post older than the period counted as a mention.
+- Analyze showed an error for a moment when the period changed while reading.
 - Analyze shows weekday names in the app's language right after it changes.
 
 ## [0.25.1] — 2026-11-26

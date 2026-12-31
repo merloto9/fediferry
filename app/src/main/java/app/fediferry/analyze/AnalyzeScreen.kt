@@ -43,6 +43,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,14 +52,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,12 +85,17 @@ import app.fediferry.api.FollowerCountDto
 import app.fediferry.api.InteractionsAccess
 import app.fediferry.api.PostStatsDto
 import app.fediferry.insights.Analysis
+import app.fediferry.insights.Period
 import app.fediferry.ui.Space
 import app.fediferry.ui.SpaceBar
 import coil3.compose.AsyncImage
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -121,7 +132,8 @@ fun AnalyzeScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (state.loading && state.page != null) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            // Above the list, so it stays in view: whether these are the latest numbers, and from when.
+            if (state.page != null) AsOf(state)
             when {
                 state.page == null && state.loading -> Centered {
                     CircularProgressIndicator()
@@ -147,6 +159,35 @@ fun AnalyzeScreen(
     }
 }
 
+/** When the numbers shown were read, and whether newer ones are on their way or failed to come. */
+@Composable
+private fun AsOf(state: AnalyzeState) {
+    val readAt = state.readAt ?: return
+    val locale = LocalConfiguration.current.locales[0]
+    val at = Instant.ofEpochMilli(readAt).atZone(ZoneId.systemDefault())
+    // Only the time for today, the date as well for anything older.
+    val format = if (at.toLocalDate() == LocalDate.now()) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    } else {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+    }
+    val time = format.withLocale(locale).format(at)
+    if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    Text(
+        stringResource(
+            when {
+                state.loading -> R.string.analyze_as_of_loading
+                state.problem != null -> R.string.analyze_as_of_failed
+                else -> R.string.analyze_as_of
+            },
+            time,
+        ),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (state.problem != null && !state.loading) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
 @Composable
 private fun Centered(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -157,13 +198,23 @@ private fun Centered(content: @Composable () -> Unit) {
 @Composable
 private fun Content(state: AnalyzeState, viewModel: AnalyzeViewModel, onOpenChannelSettings: (String) -> Unit) {
     val page = state.page ?: return
-    val shown = state.shown
     val zone = remember { ZoneId.systemDefault() }
+    val today = LocalDate.now(zone)
+    val range = state.period.range(today)
+    // The chosen channel, or every channel taken together, within the period.
+    val shown = remember(page, state.channelId, range, zone) {
+        val channel = if (state.channelId == null) {
+            Analysis.combine(page.channels).takeIf { page.channels.isNotEmpty() }
+        } else {
+            page.channels.firstOrNull { it.channelId == state.channelId }
+        }
+        channel?.let { Analysis.within(it, range.start, range.endInclusive, zone) }
+    }
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Filters(state, viewModel) }
+        item { Filters(state, today, viewModel) }
 
         if (page.unreachable.isNotEmpty()) item {
             Notice(stringResource(R.string.analyze_unreachable, page.unreachable.joinToString { state.nameOf(it) }))
@@ -181,7 +232,15 @@ private fun Content(state: AnalyzeState, viewModel: AnalyzeViewModel, onOpenChan
         }
         if (shown == null) return@LazyColumn
 
-        item { Tiles(shown, page.since) }
+        val start = state.period.start(today, zone)
+        // Not read that far back: still on its way, or an older server that goes back 90 days.
+        val from = maxOf(page.since, shown.postsSince ?: 0L, shown.interactionsSince ?: 0L)
+        if (from > start) item {
+            Notice(stringResource(if (page.since > start) R.string.analyze_starts_at else R.string.analyze_more_back, dayText(Instant.ofEpochMilli(from).atZone(zone).toLocalDate())))
+        }
+        if (shown.partial) item { Notice(stringResource(R.string.analyze_partial)) }
+
+        item { Tiles(shown, range, today) }
         item { Section(stringResource(R.string.analyze_growth_title)) { Growth(shown.followerHistory) } }
         if (shown.interactionsAccess == InteractionsAccess.OK) {
             item { Section(stringResource(R.string.analyze_activity_title)) { Activity(shown, zone) } }
@@ -211,17 +270,44 @@ private fun Content(state: AnalyzeState, viewModel: AnalyzeViewModel, onOpenChan
 }
 
 @Composable
-private fun Filters(state: AnalyzeState, viewModel: AnalyzeViewModel) {
+private fun Filters(state: AnalyzeState, today: LocalDate, viewModel: AnalyzeViewModel) {
+    var picking by remember { mutableStateOf(false) }
+    val range = state.period.range(today)
+    if (picking) {
+        RangeDialog(range, today, onDismiss = { picking = false }) {
+            picking = false
+            viewModel.setPeriod(it)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(7, 30, 90).forEach { days ->
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.period is Period.Custom,
+                onClick = { picking = true },
+                label = { Text(stringResource(R.string.analyze_custom)) },
+            )
+            PERIODS.forEach { period ->
                 FilterChip(
-                    selected = state.days == days,
-                    onClick = { viewModel.setDays(days) },
-                    label = { Text(stringResource(R.string.analyze_days, days)) },
+                    selected = state.period == period,
+                    onClick = { viewModel.setPeriod(period) },
+                    label = {
+                        Text(
+                            when (period) {
+                                is Period.Last -> stringResource(R.string.analyze_days, period.days)
+                                Period.ThisMonth -> stringResource(R.string.analyze_this_month)
+                                Period.LastMonth -> stringResource(R.string.analyze_last_month)
+                                is Period.Custom -> ""
+                            },
+                        )
+                    },
                 )
             }
         }
+        Text(
+            stringResource(R.string.analyze_range, dayText(range.start), dayText(range.endInclusive)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         val channels = state.page?.channels.orEmpty()
         if (channels.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,6 +325,48 @@ private fun Filters(state: AnalyzeState, viewModel: AnalyzeViewModel) {
                 }
             }
         }
+    }
+}
+
+private val PERIODS = listOf(Period.Last(7), Period.Last(30), Period.Last(90), Period.Last(365), Period.ThisMonth, Period.LastMonth)
+
+@Composable
+private fun dayText(day: LocalDate): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]).format(day)
+
+/** Any first and last day within the last year. The picker counts in UTC midnights. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeDialog(range: ClosedRange<LocalDate>, today: LocalDate, onDismiss: () -> Unit, onPick: (Period) -> Unit) {
+    fun millis(day: LocalDate) = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+    val earliest = Period.earliest(today)
+    val picker = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = millis(range.start),
+        initialSelectedEndDateMillis = millis(range.endInclusive),
+        yearRange = earliest.year..today.year,
+        selectableDates = remember(today) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = day(utcTimeMillis) in earliest..today
+                override fun isSelectableYear(year: Int) = year in earliest.year..today.year
+            }
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = picker.selectedStartDateMillis != null,
+                onClick = {
+                    val from = picker.selectedStartDateMillis?.let(::day) ?: return@TextButton
+                    // Only one day picked: that day.
+                    onPick(Period.Custom(from, picker.selectedEndDateMillis?.let(::day) ?: from))
+                },
+            ) { Text(stringResource(R.string.analyze_range_apply)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.analyze_range_cancel)) } },
+    ) {
+        DateRangePicker(state = picker, modifier = Modifier.weight(1f))
     }
 }
 
@@ -273,10 +401,11 @@ private fun oneDecimal(value: Double): String = String.format(Locale.getDefault(
 // --- the numbers at a glance --------------------------------------------------------------
 
 @Composable
-private fun Tiles(shown: ChannelInsightsDto, since: Long) {
-    val totals = Analysis.totals(shown.recent)
-    val from = Instant.ofEpochMilli(since).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-    val change = Analysis.followerChange(shown.followerHistory, from, shown.followers)
+private fun Tiles(shown: ChannelInsightsDto, range: ClosedRange<LocalDate>, today: LocalDate) {
+    val totals = remember(shown) { Analysis.totals(shown.recent) }
+    // A period that is over ends with its own last count, not today's.
+    val last = if (range.endInclusive < today) shown.followerHistory.lastOrNull()?.followers else shown.followers
+    val change = last?.let { Analysis.followerChange(shown.followerHistory, range.start, it) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile(
@@ -347,7 +476,7 @@ private fun Growth(history: List<FollowerCountDto>) {
 /** Interactions per day, as bars. */
 @Composable
 private fun Activity(shown: ChannelInsightsDto, zone: ZoneId) {
-    val days = Analysis.perDay(shown.interactions, zone)
+    val days = remember(shown, zone) { Analysis.perDay(shown.interactions, zone) }
     if (days.isEmpty()) return Empty(stringResource(R.string.analyze_nothing))
     val bar = MaterialTheme.colorScheme.primary
     val totals = days.map { it.second.values.sum() }
@@ -370,7 +499,7 @@ private fun Activity(shown: ChannelInsightsDto, zone: ZoneId) {
 /** The week as a grid, Monday on top, hour 0 to 23 across; a stronger cell got more on average. */
 @Composable
 private fun BestTimes(posts: List<PostStatsDto>, zone: ZoneId) {
-    val slots = Analysis.bestTimes(posts, zone)
+    val slots = remember(posts, zone) { Analysis.bestTimes(posts, zone) }
     if (posts.size < 3 || slots.isEmpty()) return Empty(stringResource(R.string.analyze_best_times_empty))
     val best = slots.maxOf { it.perPost }.coerceAtLeast(0.1)
     val byCell = slots.associateBy { it.dayOfWeek to it.hour }
@@ -404,7 +533,7 @@ private fun BestTimes(posts: List<PostStatsDto>, zone: ZoneId) {
 
 @Composable
 private fun TopPosts(posts: List<PostStatsDto>) {
-    val top = Analysis.topPosts(posts)
+    val top = remember(posts) { Analysis.topPosts(posts) }
     if (top.isEmpty()) return Empty(stringResource(R.string.analyze_nothing))
     val uri = LocalUriHandler.current
     top.forEach { post ->
@@ -432,7 +561,7 @@ private fun TopPosts(posts: List<PostStatsDto>) {
 
 @Composable
 private fun HashtagStats(posts: List<PostStatsDto>) {
-    val tags = Analysis.hashtags(posts).take(10)
+    val tags = remember(posts) { Analysis.hashtags(posts).take(10) }
     if (tags.isEmpty()) return Empty(stringResource(R.string.analyze_hashtags_empty))
     tags.forEach { t ->
         Row(Modifier.fillMaxWidth()) {
@@ -448,7 +577,7 @@ private fun HashtagStats(posts: List<PostStatsDto>) {
 
 @Composable
 private fun Fans(shown: ChannelInsightsDto) {
-    val fans = Analysis.topAccounts(shown.interactions)
+    val fans = remember(shown) { Analysis.topAccounts(shown.interactions) }
     if (fans.isEmpty()) return Empty(stringResource(R.string.analyze_nothing))
     fans.forEach { fan ->
         Row(Modifier.fillMaxWidth()) {

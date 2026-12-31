@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_drafts">Entwürfe durchsuchen</string>
+    <string name="find_ready">Review durchsuchen</string>
+    <string name="find_in_folder">In „%1$s“ suchen</string>
+    <string name="find_clear_text">Text löschen</string>
+    <string name="find_any">Alle</string>
+    <string name="find_picked">Gewählt</string>
+    <string name="find_channel">Kanal</string>
+    <string name="find_hashtag">Hashtag</string>
+    <string name="find_label">Label</string>
+    <string name="find_source">Quelle</string>
+    <string name="find_no_source">Ohne Quelle</string>
+    <string name="find_no_alt">Ohne Bildbeschreibung</string>
+    <string name="find_newest">Neueste zuerst</string>
+    <string name="find_oldest">Älteste zuerst</string>
+    <string name="find_nothing">Nichts gefunden.</string>
+    <string name="find_reset">Zurücksetzen</string>
+    <plurals name="find_found">
+        <item quantity="one">%1$d von %2$d Beitrag</item>
+        <item quantity="other">%1$d von %2$d Beiträgen</item>
+    </plurals>
+</resources>

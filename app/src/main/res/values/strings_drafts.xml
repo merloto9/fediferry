@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_drafts">Drafts</string>
-    <string name="drafts_title">Drafts</string>
     <string name="drafts_loading">Reading the drafts…</string>
     <string name="drafts_empty">No drafts yet. Share a picture or a link with FediFerry — “Save for later” or “Compose” — and it lands here.</string>
     <string name="drafts_no_text">No text yet</string>
@@ -34,6 +33,7 @@
     <string name="server_error_version_conflict">The draft changed on another phone. It has been read again.</string>
     <string name="server_error_not_draft">This post is no longer a draft and can\'t be edited.</string>
     <string name="server_error_alt_no_model">The project has no model for image descriptions. Add one in Settings → Alt text.</string>
+    <string name="server_error_hashtags_failed">No hashtags could be suggested (%1$s).</string>
     <string name="server_error_alt_failed">The description could not be made (%1$s).</string>
     <string name="server_error_not_editable">This picture can\'t be edited.</string>
 

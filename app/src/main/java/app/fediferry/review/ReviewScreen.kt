@@ -21,7 +21,6 @@ package app.fediferry.review
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,11 +28,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
@@ -51,7 +51,6 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -74,23 +73,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fediferry.R
-import app.fediferry.api.ChannelDto
-import app.fediferry.api.PostDto
 import app.fediferry.api.ReviewFolderDto
+import app.fediferry.find.FilterRow
+import app.fediferry.find.FindField
+import app.fediferry.find.FoundLine
 import app.fediferry.drafts.ServerMessages
 import app.fediferry.ui.DeletePostsDialog
-import app.fediferry.ui.FolderTile
+import app.fediferry.ui.FolderCover
 import app.fediferry.ui.LoadingScreen
 import app.fediferry.ui.OfflineBanner
 import app.fediferry.ui.PostTile
+import app.fediferry.ui.ScrollUpOnChange
 import app.fediferry.ui.Space
 import app.fediferry.ui.SpaceBar
 import app.fediferry.ui.TileColumns
+import app.fediferry.ui.TileGap
 
 /** Ready posts: frozen, sorted into folders and labels, waiting to be scheduled. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,8 +120,16 @@ fun ReviewScreen(
     // Posts that went back to draft elsewhere, or out of sight, drop out of the selection.
     LaunchedEffect(state.shown) { selection = selection.filter { id -> state.shown.any { it.id == id } }.toSet() }
     val openFolder = state.folder
-    // Back from a folder or a label goes up to the top, as in a file manager.
-    BackHandler(enabled = selection.isEmpty() && state.filter != ReviewFilter.All) { viewModel.setFilter(ReviewFilter.All) }
+    // Back undoes one thing at a time: the selection, the search, the open folder.
+    BackHandler(enabled = selection.isNotEmpty() || state.query.isActive || openFolder != null) {
+        when {
+            selection.isNotEmpty() -> selection = emptySet()
+            state.query.isActive -> viewModel.setQuery(state.query.cleared())
+            else -> viewModel.openFolder(null)
+        }
+    }
+    val grid = rememberLazyGridState()
+    ScrollUpOnChange(grid, state.query to state.folderId)
     var folderMenu by remember { mutableStateOf<ReviewFolderDto?>(null) }
     folderMenu?.let { folder ->
         FolderActions(
@@ -177,15 +186,15 @@ fun ReviewScreen(
             Column {
             TopAppBar(
                 title = {
-                    Text(
-                        when {
-                            selection.isNotEmpty() -> pluralStringResource(R.plurals.selection_count, selection.size, selection.size)
-                            openFolder != null -> openFolder.name
-                            else -> stringResource(R.string.review_title)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (selection.isNotEmpty()) {
+                        Text(pluralStringResource(R.plurals.selection_count, selection.size, selection.size), maxLines = 1)
+                    } else {
+                        FindField(
+                            state.query.text,
+                            openFolder?.let { stringResource(R.string.find_in_folder, it.name) } ?: stringResource(R.string.find_ready),
+                            { viewModel.setQuery(state.query.copy(text = it)) },
+                        )
+                    }
                 },
                 navigationIcon = {
                     if (selection.isNotEmpty()) {
@@ -193,7 +202,7 @@ fun ReviewScreen(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_clear))
                         }
                     } else if (openFolder != null) {
-                        IconButton(onClick = { viewModel.setFilter(ReviewFilter.All) }) {
+                        IconButton(onClick = { viewModel.openFolder(null) }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.folder_back))
                         }
                     }
@@ -221,7 +230,7 @@ fun ReviewScreen(
                         IconButton(onClick = { naming = Naming.Rename(openFolder) }) {
                             Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = stringResource(R.string.folder_rename))
                         }
-                        IconButton(onClick = { viewModel.deleteFolder(openFolder); viewModel.setFilter(ReviewFilter.All) }) {
+                        IconButton(onClick = { viewModel.deleteFolder(openFolder); viewModel.openFolder(null) }) {
                             Icon(Icons.Outlined.FolderDelete, contentDescription = stringResource(R.string.folder_delete))
                         }
                     } else {
@@ -234,6 +243,7 @@ fun ReviewScreen(
                     }
                 },
             )
+            if (state.loadedOnce && (state.within.isNotEmpty() || state.query.isActive)) FilterRow(state.choices, state.withoutAltText, state.query, viewModel::setQuery)
             OfflineBanner()
             }
         },
@@ -246,52 +256,48 @@ fun ReviewScreen(
             )
             return@Scaffold
         }
-        val atTop = state.filter == ReviewFilter.All
-        val folderTiles = if (atTop) state.folders else emptyList()
+        val atTop = openFolder == null
+        // A search looks into the folders, so they step aside.
+        val folders = if (atTop && !state.query.isActive) state.folders else emptyList()
         LazyVerticalGrid(
             columns = TileColumns,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            state = grid,
+            horizontalArrangement = Arrangement.spacedBy(TileGap),
+            verticalArrangement = Arrangement.spacedBy(TileGap),
         ) {
-            if (state.labels.isNotEmpty()) {
-                item(key = "labels", span = { GridItemSpan(maxLineSpan) }) { Labels(state, viewModel::setFilter) }
-            }
             state.error?.takeIf { it != "client.unreachable" }?.let { code ->
                 item(span = { GridItemSpan(maxLineSpan) }) { Notice(Icons.Outlined.Warning, ServerMessages.describe(resources, code)) }
             }
-            if (state.shown.isEmpty() && folderTiles.isEmpty() && state.error == null) {
+            if (state.shown.isEmpty() && folders.isEmpty() && !state.query.isActive && state.error == null) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Notice(Icons.Outlined.TaskAlt, stringResource(if (atTop) R.string.review_empty else R.string.review_empty_filtered))
                 }
             }
-            items(folderTiles, key = { "folder-${it.id}" }) { folder ->
-                val inside = state.postsIn(folder)
-                FolderTile(
-                    name = folder.name,
-                    count = inside.size,
-                    thumbnailUrls = inside.mapNotNull { p -> p.media.firstOrNull()?.let { viewModel.thumbnailUrl(it.asset.id) } },
-                    onClick = { selection = emptySet(); viewModel.setFilter(ReviewFilter.Folder(folder.id)) },
-                    onLongClick = { folderMenu = folder },
-                )
+            if (folders.isNotEmpty()) {
+                item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(folders, key = { it.id }) { folder ->
+                            val inside = state.postsIn(folder)
+                            FolderCover(
+                                name = folder.name,
+                                count = inside.size,
+                                thumbnailUrls = inside.mapNotNull { p -> p.media.firstOrNull()?.let { viewModel.thumbnailUrl(it.asset.id) } },
+                                onClick = { selection = emptySet(); viewModel.openFolder(folder.id) },
+                                onLongClick = { folderMenu = folder },
+                            )
+                        }
+                    }
+                }
             }
-            if (folderTiles.isNotEmpty() && state.shown.isNotEmpty()) {
-                item(key = "unsorted", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        stringResource(R.string.folder_not_in_any),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                    )
+            if (state.query.isActive) {
+                item(key = "found", span = { GridItemSpan(maxLineSpan) }) {
+                    FoundLine(state.shown.size, state.within.size, onClear = { viewModel.setQuery(state.query.cleared()) })
                 }
             }
             items(state.shown, key = { it.id }) { post ->
-                ReviewTile(
+                PostTile(
                     post = post,
-                    channel = state.channels.firstOrNull { it.id == post.channelId },
-                    // Inside a folder its name is in the title already.
-                    folder = state.folders.firstOrNull { it.id == post.reviewFolderId }?.name?.takeIf { state.filter is ReviewFilter.Label },
                     thumbnailUrl = post.media.firstOrNull()?.let { viewModel.thumbnailUrl(it.asset.id) },
                     selected = post.id in selection,
                     onClick = { if (selection.isNotEmpty()) selection = selection.toggle(post.id) else onOpenPost(post.id) },
@@ -307,22 +313,6 @@ private fun Set<String>.toggle(id: String) = if (id in this) this - id else this
 private sealed interface Naming {
     data class Create(val moveIds: Set<String> = emptySet()) : Naming
     data class Rename(val folder: ReviewFolderDto) : Naming
-}
-
-/** The labels, as chips; one picked shows its posts from every folder. */
-@Composable
-private fun Labels(state: ReviewState, onFilter: (ReviewFilter) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        state.labels.forEach { label ->
-            val on = state.filter == ReviewFilter.Label(label.name)
-            FilterChip(
-                selected = on,
-                onClick = { onFilter(if (on) ReviewFilter.All else ReviewFilter.Label(label.name)) },
-                label = { Text("${label.name} · ${label.uses}") },
-                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            )
-        }
-    }
 }
 
 /** What a long press on a folder tile offers. */
@@ -351,38 +341,8 @@ private fun FolderActions(folder: ReviewFolderDto, onRename: () -> Unit, onDelet
 }
 
 @Composable
-private fun ReviewTile(
-    post: PostDto,
-    channel: ChannelDto?,
-    folder: String?,
-    thumbnailUrl: String?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    PostTile(
-        thumbnailUrl = thumbnailUrl,
-        text = post.finalText.orEmpty().ifBlank { stringResource(R.string.drafts_no_text) },
-        caption = listOfNotNull(channel?.label, folder).joinToString(" · "),
-        selected = selected,
-        onClick = onClick,
-        onLongClick = onLongClick,
-    ) {
-        if (post.labels.isNotEmpty()) {
-            Text(
-                post.labels.joinToString("  ") { "◦ $it" },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
     }

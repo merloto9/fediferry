@@ -119,6 +119,23 @@ object Analysis {
     fun followerChange(history: List<FollowerCountDto>, from: LocalDate, current: Int): Int? =
         history.firstOrNull { !LocalDate.parse(it.day).isBefore(from) }?.let { current - it.followers }
 
+    /**
+     * [channel] over the days [from] to [to], both included, in [zone]: the
+     * posts made and the interactions that came in on them. An interaction
+     * counts on its own day, however old the post it was about.
+     */
+    fun within(channel: ChannelInsightsDto, from: LocalDate, to: LocalDate, zone: ZoneId): ChannelInsightsDto {
+        val start = from.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return channel.copy(
+            recent = channel.recent.filter { it.createdAt in start until end },
+            interactions = channel.interactions.filter { it.at in start until end },
+            followerHistory = channel.followerHistory.filter { LocalDate.parse(it.day) in from..to },
+            postsSince = channel.postsSince?.takeIf { it > start },
+            interactionsSince = channel.interactionsSince?.takeIf { it > start },
+        )
+    }
+
     /** Several channels as one: every list joined, counts added up. */
     fun combine(channels: List<ChannelInsightsDto>): ChannelInsightsDto = ChannelInsightsDto(
         channelId = "",
@@ -139,5 +156,9 @@ object Analysis {
             .filterValues { it.size == channels.size }
             .map { (day, list) -> FollowerCountDto(day, list.sumOf { it.followers }) }
             .sortedBy { it.day },
+        // Complete only where every channel is.
+        postsSince = channels.mapNotNull { it.postsSince }.maxOrNull(),
+        interactionsSince = channels.mapNotNull { it.interactionsSince }.maxOrNull(),
+        partial = channels.any { it.partial },
     )
 }

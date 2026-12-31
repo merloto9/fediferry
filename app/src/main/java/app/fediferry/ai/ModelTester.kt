@@ -24,6 +24,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import app.fediferry.R
 import app.fediferry.alt.VisionAltTextProvider
+import app.fediferry.alt.VisionModel
 import app.fediferry.data.model.AiKind
 import app.fediferry.data.model.AiModel
 import app.fediferry.di.ServiceLocator
@@ -122,7 +123,7 @@ object ModelTester {
         val details = mutableListOf<ReportDetail>()
         val works = ReportText.Res(R.string.extra_test_works)
         val outcome: Result<ReportText> = when (model.kind) {
-            AiKind.ALT_TEXT -> VisionAltTextProvider(client, model.endpoint, model.model, apiKey, TEST_PROMPT)
+            AiKind.ALT_TEXT -> VisionAltTextProvider(VisionModel(client, model.endpoint, model.model, apiKey), TEST_PROMPT)
                 .describe(ModelTestImages.picture, "image/png")
                 .map { answer -> details += ReportDetail(R.string.extra_test_answer, answer); works }
 

@@ -4,9 +4,6 @@
     <string name="editor_save_and_back">Save and go back</string>
     <string name="editor_trim">Trim</string>
     <string name="editor_clean_up">Clean up</string>
-    <string name="editor_adjust_hashtags">Adjust Hashtags</string>
-    <string name="editor_close">Close</string>
-    <string name="editor_open">Open</string>
     <string name="editor_post_text">Post text</string>
     <string name="editor_placeholder_help">Which placeholders can I use?</string>
     <string name="editor_alt_text">Alt text</string>
@@ -20,15 +17,69 @@
 
     <!-- Hashtag panel -->
     <string name="hashtags_title">Hashtags</string>
-    <string name="hashtags_explain">Ticked ones replace {tags} when the post is sent. The template decides which start ticked.</string>
-    <string name="hashtags_none_yet">No hashtags yet — add some in Settings → Hashtags, or type one below.</string>
+    <string name="hashtags_explain">They replace {tags} when the post is sent.</string>
+    <string name="hashtags_add">Add</string>
+    <string name="hashtags_none_picked">Tap a hashtag below.</string>
+    <string name="hashtags_search">Search or type a new one</string>
+    <string name="hashtags_clear_search">Clear the search</string>
+    <string name="hashtags_page_for_you">For you</string>
+    <string name="hashtags_page_together">Goes with</string>
+    <string name="hashtags_page_well">Does well</string>
+    <string name="hashtags_page_active">Active now</string>
+    <string name="hashtags_page_picture">From the picture</string>
+    <string name="hashtags_page_mine">Mine</string>
+    <string name="hashtags_page_source">Source</string>
+    <string name="hashtags_for_you_explain">The best of the next three pages, then the ones you use most.</string>
+    <string name="hashtags_for_you_empty">Nothing to suggest yet. Your own hashtags are under “Mine”.</string>
+    <string name="hashtags_reading_posts">Reading your posts…</string>
+    <string name="hashtags_posts_unread">Your posts could not be read right now. The app tries again with the next draft.</string>
+    <string name="hashtags_too_few_posts">This needs at least %1$d recent posts on this channel.</string>
+    <string name="hashtags_together_pick_first">Pick a hashtag first; what goes with it is shown here.</string>
+    <string name="hashtags_together_none">No hashtag is clearly used together with the picked ones.</string>
+    <string name="hashtags_together_explain">Often used together with the picked ones.</string>
+    <string name="hashtags_well_none">No hashtag clearly stands out in your recent posts.</string>
+    <string name="hashtags_well_explain">From your recent posts. It shows what went together, not why.</string>
+    <string name="hashtags_active_none">Your instance names no active hashtags at the moment.</string>
+    <string name="hashtags_active_explain">Your instance\'s trends, and your own hashtags, by how many people use them.</string>
+    <string name="hashtags_asking_instance">Asking your instance…</string>
+    <string name="hashtags_unreachable">Your instance cannot be reached right now.</string>
+    <string name="hashtags_no_account">This channel has no account yet.</string>
+    <string name="hashtags_old_server">Your FediFerry server needs an update for this.</string>
+    <string name="hashtags_found_there">On your instance</string>
+    <string name="hashtags_found_none">Your instance knows no others.</string>
+    <string name="hashtags_picture_no_model">Set up a model for alt text in Settings to get suggestions from the picture.</string>
+    <string name="hashtags_picture_explain">The picture and your hashtag list go to %1$s, only when you tap the button.</string>
+    <string name="hashtags_picture_ask">Suggest from the picture</string>
+    <string name="hashtags_picture_asking">Looking at the picture…</string>
+    <string name="hashtags_picture_check">Suggested by the model; please check them.</string>
+    <string name="hashtags_mine_none">No hashtags yet. Type one above, or add some in Settings → Hashtags.</string>
+    <string name="hashtags_by_use">Most used</string>
+    <string name="hashtags_by_name">A–Z</string>
+    <string name="hashtags_new">new</string>
+    <string name="hashtags_new_joins">new; joins your list once the post is sent</string>
+    <string name="hashtags_new_once">new; for this post only</string>
+    <string name="hashtags_never_used">not used yet</string>
+    <string name="hashtags_does_well">gets more reactions for you (%1$d posts)</string>
+    <string name="hashtags_goes_with">often together with %1$s (%2$d posts)</string>
+    <plurals name="hashtags_in_post">
+        <item quantity="one">%d hashtag in the post</item>
+        <item quantity="other">%d hashtags in the post</item>
+    </plurals>
+    <plurals name="hashtags_mine_explain">
+        <item quantity="one">%d hashtag, from your list and your posts.</item>
+        <item quantity="other">%d hashtags, from your list and your posts.</item>
+    </plurals>
+    <plurals name="hashtags_used">
+        <item quantity="one">used once</item>
+        <item quantity="other">used %d times</item>
+    </plurals>
+    <plurals name="hashtags_used_there">
+        <item quantity="one">used once there in the past week</item>
+        <item quantity="other">used %d times there in the past week</item>
+    </plurals>
     <string name="hashtags_add_source">Add %1$s\'s hashtags</string>
     <string name="hashtags_source_none">None for this post — %1$s\'s {tags} recipe in Settings → Placeholders &amp; sources gives nothing.</string>
-    <string name="hashtags_another">Another hashtag for this post</string>
-    <string name="hashtags_example">#politics</string>
-    <string name="hashtags_joins_settings">Joins Settings → Hashtags once the post is sent.</string>
-    <string name="hashtags_this_post_only">For this post only.</string>
-    <string name="hashtags_add">Add hashtag</string>
+    <string name="hashtags_insert">Insert {tags} below the text</string>
 
     <!-- Post options: visibility and alt text -->
     <string name="options_visibility">Visibility</string>

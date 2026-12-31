@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_drafts">Entwürfe</string>
-    <string name="drafts_title">Entwürfe</string>
     <string name="drafts_loading">Entwürfe werden gelesen…</string>
     <string name="drafts_empty">Noch keine Entwürfe. Teile ein Bild oder einen Link mit FediFerry – „Für später“ oder „Bearbeiten“ – und es landet hier.</string>
     <string name="drafts_no_text">Noch kein Text</string>
@@ -34,6 +33,7 @@
     <string name="server_error_version_conflict">Der Entwurf wurde auf einem anderen Gerät geändert und neu geladen.</string>
     <string name="server_error_not_draft">Dieser Beitrag ist kein Entwurf mehr und kann nicht bearbeitet werden.</string>
     <string name="server_error_alt_no_model">Das Projekt hat kein Modell für Bildbeschreibungen. Füge eins unter Einstellungen → Bildbeschreibung hinzu.</string>
+    <string name="server_error_hashtags_failed">Es konnten keine Hashtags vorgeschlagen werden (%1$s).</string>
     <string name="server_error_alt_failed">Die Beschreibung konnte nicht erstellt werden (%1$s).</string>
     <string name="server_error_not_editable">Dieses Bild lässt sich nicht bearbeiten.</string>
 

@@ -20,7 +20,10 @@
 package app.fediferry.client
 
 import app.fediferry.api.ImportAccountRequest
+import app.fediferry.api.ActiveHashtagDto
 import app.fediferry.api.AltSuggestion
+import app.fediferry.api.HashtagSuggestionRequest
+import app.fediferry.api.HashtagSuggestions
 import app.fediferry.api.AltSuggestionRequest
 import app.fediferry.api.LabelDto
 import app.fediferry.api.PlanRequest
@@ -98,6 +101,9 @@ class ServerClient(
 
     // Long-polls wait on the server; the read timeout must outlast them.
     private val http = http.newBuilder().readTimeout(LONG_POLL_SECONDS + 15L, TimeUnit.SECONDS).build()
+
+    /** For what the server first has to read page by page elsewhere: a year of a busy account takes a while. */
+    private val patient = this.http.newBuilder().readTimeout(3, TimeUnit.MINUTES).build()
 
     suspend fun health(): Health = get("health", auth = false)
 
@@ -223,10 +229,20 @@ class ServerClient(
     suspend fun published(limit: Int = 20): PublishedPage = get("published", query = mapOf("limit" to limit.toString()))
 
     /** Analyze: every channel's numbers over the last [days] days; a server without the `insights` feature answers 404. */
-    suspend fun insights(days: Int): InsightsPage = get("insights", query = mapOf("days" to days.toString()))
+    suspend fun insights(days: Int): InsightsPage = get("insights", query = mapOf("days" to days.toString()), client = patient)
 
     suspend fun suggestAlt(postId: String, position: Int, modelId: String? = null): AltSuggestion =
         post("posts/$postId/media/$position/alt-suggestion", json.encodeToString(AltSuggestionRequest(modelId)))
+
+    /** What is used on the channel's instance at the moment, and how much each of [tags] is; an older server answers 404. */
+    suspend fun activeHashtags(channelId: String, tags: List<String>): List<ActiveHashtagDto> =
+        get("channels/${encode(channelId)}/hashtags", query = mapOf("tags" to tags.joinToString(",")))
+
+    suspend fun searchHashtags(channelId: String, query: String): List<ActiveHashtagDto> =
+        get("channels/${encode(channelId)}/hashtags", query = mapOf("q" to query))
+
+    suspend fun suggestHashtags(postId: String, position: Int, known: List<String>, modelId: String? = null): HashtagSuggestions =
+        post("posts/$postId/media/$position/hashtag-suggestion", json.encodeToString(HashtagSuggestionRequest(modelId, known)))
 
     /** A new picture made from [assetId]: cropped and/or cleaned. The original stays as it is. */
     suspend fun derive(assetId: String, request: DeriveRequest): MediaAssetDto = post("media/$assetId/derive", json.encodeToString(request))
@@ -308,8 +324,8 @@ class ServerClient(
         }
     }
 
-    private suspend inline fun <reified T> get(path: String, auth: Boolean = true, query: Map<String, String> = emptyMap()): T =
-        call(request(path, auth, query).get().build())
+    private suspend inline fun <reified T> get(path: String, auth: Boolean = true, query: Map<String, String> = emptyMap(), client: OkHttpClient = http): T =
+        call(request(path, auth, query).get().build(), client)
 
     private suspend inline fun <reified T> post(path: String, body: String): T =
         call(request(path, auth = true).post(body.toRequestBody(JSON_TYPE)).build())
@@ -327,9 +343,9 @@ class ServerClient(
         }
     }
 
-    private suspend inline fun <reified T> call(request: Request): T = withContext(Dispatchers.IO) {
+    private suspend inline fun <reified T> call(request: Request, client: OkHttpClient = http): T = withContext(Dispatchers.IO) {
         val response = try {
-            http.newCall(request).execute()
+            client.newCall(request).execute()
         } catch (e: IOException) {
             throw ServerException(0, "client.unreachable", mapOf("reason" to (e.message ?: e.javaClass.simpleName)), e)
         }

@@ -107,6 +107,29 @@ class AnalysisTest {
         assertEquals(InteractionsAccess.RECONNECT, both.interactionsAccess)
     }
 
+    @Test
+    fun `a period keeps its own days in the viewer's zone, interactions on their own day`() {
+        val at = { s: String -> Instant.parse(s).toEpochMilli() }
+        val channel = ChannelInsightsDto("1", 100, 10, 50, history = listOf(FollowerCountDto("2026-11-23", 99), FollowerCountDto("2026-11-24", 100))).copy(
+            recent = posts,
+            interactions = listOf(
+                // 23:30 UTC on the 23rd is the 24th in Berlin; the post it was about is older than the period.
+                InteractionDto(InteractionKind.FAVOURITE, at("2026-11-23T23:30:00Z"), "bob@b", postId = "a"),
+                InteractionDto(InteractionKind.FAVOURITE, at("2026-11-23T20:00:00Z"), "ann@a", postId = "a"),
+                InteractionDto(InteractionKind.FAVOURITE, at("2026-11-24T23:00:00Z"), "cy@c", postId = "c"),
+            ),
+            postsSince = at("2026-11-24T10:00:00Z"),
+            interactionsSince = at("2026-11-01T00:00:00Z"),
+        )
+        val day = LocalDate.of(2026, 11, 24)
+        val within = Analysis.within(channel, day, day, berlin)
+        assertEquals(listOf("c"), within.recent.map { it.id })
+        assertEquals(listOf("bob@b"), within.interactions.map { it.account })
+        assertEquals(listOf("2026-11-24"), within.followerHistory.map { it.day })
+        assertEquals("a gap inside the period is still said", channel.postsSince, within.postsSince)
+        assertNull("one before it does not matter", within.interactionsSince)
+    }
+
     private fun ChannelInsightsDto(
         id: String,
         followers: Int,

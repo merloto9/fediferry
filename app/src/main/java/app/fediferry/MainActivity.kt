@@ -19,6 +19,7 @@
  */
 package app.fediferry
 
+import app.fediferry.drafts.HashtagHistory
 import app.fediferry.i18n.AppLocale
 import android.content.Context
 import android.Manifest
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
         // with the editor on it already, and opening it again stacks a copy.
         if (savedInstanceState == null) editPostId.value = intent.draftTarget()
         requestNotificationPermission()
+        if (savedInstanceState == null) HashtagHistory.readAhead(this)
 
         setContent {
             FediFerryTheme {

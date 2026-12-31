@@ -19,97 +19,133 @@
  */
 package app.fediferry.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Notes
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.fediferry.R
+import app.fediferry.api.PostDto
+import app.fediferry.find.PostFinder
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.drop
 
-/** The grid Drafts and Review lay their tiles in: as many ~150 dp columns as fit. */
-val TileColumns = GridCells.Adaptive(minSize = 150.dp)
+/** The grid Drafts and Review lay their posts in: three columns on a phone, more where there is room. */
+val TileColumns = GridCells.Adaptive(minSize = 112.dp)
+
+/** The hairline between pictures; there is none around them. */
+val TileGap = 2.dp
 
 /**
- * A post as a tile: its picture square on top, the start of its text and a
- * caption under it. [extra] adds lines below, a label or a lock.
+ * A post as its picture alone, edge to edge. What it says is read out to
+ * whoever cannot see it, and shown where there is no picture; the rest is in
+ * the post, and found by the search. Long-press starts selecting.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostTile(
+    post: PostDto,
     thumbnailUrl: String?,
-    text: String,
-    caption: String?,
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
-    extra: @Composable ColumnScope.() -> Unit = {},
+    /** The device editing the post right now, unless it is this one. */
+    editedOn: String? = null,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        ),
+    val text = PostFinder.textOf(post).trim().ifEmpty { stringResource(R.string.drafts_no_text) }
+    val editing = editedOn?.let { stringResource(R.string.drafts_being_edited, it) }
+    Box(
+        modifier.fillMaxWidth().aspectRatio(1f)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics {
+                contentDescription = listOfNotNull(text, editing).joinToString(". ")
+                this.selected = selected
+            },
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
+        // A picked one steps back a little, so it stands out also without its colour.
+        Box(Modifier.fillMaxSize().padding(if (selected) 10.dp else 0.dp)) {
             if (thumbnailUrl != null) {
                 AsyncImage(model = thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                Icon(Icons.Outlined.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
-            }
-        }
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            caption?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    it,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
+                    // The tile reads it out already.
+                    modifier = Modifier.fillMaxSize().padding(8.dp).clearAndSetSemantics { },
                 )
             }
-            extra()
+            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (editing != null) Badge(Icons.Default.Lock)
+                if (post.media.size > 1) Badge(Icons.Default.Collections)
+                if (post.media.firstOrNull()?.asset?.mime?.startsWith("video/") == true) Badge(Icons.Default.PlayArrow)
+            }
+        }
+        if (selected) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopStart).padding(4.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+            )
         }
     }
 }
 
-/**
- * A folder as a tile, the same size as a post's: up to four of its pictures
- * in a square, its name and how many posts it holds.
- */
-@OptIn(ExperimentalFoundationApi::class)
+/** A sign on a picture, on a ground of its own so any picture leaves it readable. */
 @Composable
-fun FolderTile(
+private fun Badge(icon: ImageVector) {
+    Icon(
+        icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.inverseOnSurface,
+        modifier = Modifier.background(MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.75f), CircleShape).padding(4.dp).size(14.dp),
+    )
+}
+
+/** A review folder: up to four of its pictures, its name and how many posts are in it. */
+@Composable
+fun FolderCover(
     name: String,
     count: Int,
     thumbnailUrls: List<String>,
@@ -117,50 +153,64 @@ fun FolderTile(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    val posts = pluralStringResource(R.plurals.folder_post_count, count, count)
+    Column(
+        modifier.width(88.dp).clip(MaterialTheme.shapes.medium)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(4.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "$name, $posts" },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
             if (thumbnailUrls.isEmpty()) {
-                Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(56.dp))
+                Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(32.dp))
             } else {
                 Mosaic(thumbnailUrls.take(4))
             }
         }
-        Row(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
-            Column(Modifier.padding(start = 6.dp)) {
-                Text(name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    pluralStringResource(R.plurals.folder_post_count, count, count),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics { },
+        )
+        Text(
+            "$count",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
     }
 }
 
-/** Two by two pictures; a gap stays where a folder has fewer than four. */
+/** One picture fills the cover; more stand two by two, with a gap where there are fewer than four. */
 @Composable
 private fun Mosaic(urls: List<String>) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (urls.size == 1) {
+        AsyncImage(model = urls.single(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        return
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(TileGap)) {
         listOf(urls.take(2), urls.drop(2)).forEach { row ->
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 (0 until 2).forEach { i ->
-                    Box(Modifier.weight(1f).fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)) {
-                        row.getOrNull(i)?.let { url ->
-                            AsyncImage(
-                                model = url,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),
-                            )
-                        }
+                    Box(Modifier.weight(1f).fillMaxSize()) {
+                        row.getOrNull(i)?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                     }
                 }
             }
         }
     }
+}
+
+/** Starts at the top again when [what] is shown changes, but not when the screen comes back from a post. */
+@Composable
+fun ScrollUpOnChange(grid: LazyGridState, what: Any?) {
+    val current by rememberUpdatedState(what)
+    LaunchedEffect(grid) { snapshotFlow { current }.drop(1).collect { grid.scrollToItem(0) } }
 }

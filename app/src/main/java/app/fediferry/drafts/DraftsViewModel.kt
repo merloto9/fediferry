@@ -29,6 +29,10 @@ import app.fediferry.backend.PostBackend
 import app.fediferry.backend.ScreenCache
 import app.fediferry.client.ServerException
 import app.fediferry.di.ServiceLocator
+import app.fediferry.find.Choice
+import app.fediferry.find.Facet
+import app.fediferry.find.PostFinder
+import app.fediferry.find.PostQuery
 import app.fediferry.upload.PendingShare
 import app.fediferry.upload.UploadWorker
 import kotlinx.coroutines.Job
@@ -42,10 +46,18 @@ import kotlinx.coroutines.launch
 data class DraftsState(
     val drafts: List<PostDto> = emptyList(),
     val channels: List<ChannelDto> = emptyList(),
+    val query: PostQuery = PostQuery(),
     val loadedOnce: Boolean = false,
     /** Why the server could not be read, as an error code; null when it could. */
     val error: String? = null,
-)
+) {
+    private val finder get() = PostFinder(channels)
+
+    /** The drafts that fit [query]. */
+    val shown: List<PostDto> by lazy { finder.find(drafts, query) }
+    val choices: Map<Facet, List<Choice>> by lazy { Facet.entries.associateWith { finder.choices(drafts, query, it) } }
+    val withoutAltText: Int by lazy { finder.withoutAltText(drafts, query) }
+}
 
 /**
  * The project's drafts on the server, newest change first, and the shares
@@ -105,6 +117,8 @@ class DraftsViewModel(app: Application) : AndroidViewModel(app) {
             }
             .onFailure { e -> _state.update { it.copy(loadedOnce = true, error = (e as? ServerException)?.code ?: "client.unknown") } }
     }
+
+    fun setQuery(query: PostQuery) = _state.update { it.copy(query = query) }
 
     fun delete(ids: Collection<String>) = viewModelScope.launch {
         val api = backend ?: return@launch

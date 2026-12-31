@@ -23,7 +23,9 @@ there and suggestions from the picture; the rest works with an older one.
   often go with those picked, ones whose posts do well for you, ones active on
   your instance, suggestions from the picture by your alt-text model (only when
   you ask), and every hashtag you have ever used, by use or A–Z. Nothing is
-  ticked by itself.
+  ticked by itself. After the update your list, how often each hashtag was sent
+  and what your channels start posts with are all there; the rest comes from the
+  posts already on your channels, read when the app first opens.
 - The search also finds hashtags on the channel's instance.
 - The editor says when picked hashtags would not be posted because the text has
   no `{tags}`, and inserts it with a tap.

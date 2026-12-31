@@ -56,6 +56,8 @@ object HashtagAdvice {
      * The best of the others, at most [n], without those in [picked]: first
      * what is offered for more than one reason, then each kind in turn. Of the
      * [active] ones only the user's own ([mine]): a trend is no reason by itself.
+     * Room left over goes to the user's most used, which are known from the
+     * first day, also offline and on a channel with few posts.
      */
     fun forYou(
         together: List<HashtagIdea>,
@@ -70,7 +72,9 @@ object HashtagAdvice {
             .map { kind -> kind.filterNot { Hashtags.contains(picked, it.tag) } }
         val reasons = kinds.flatten().groupingBy { Hashtags.key(it.tag) }.eachCount()
         val inTurn = (0 until (kinds.maxOfOrNull { it.size } ?: 0)).flatMap { i -> kinds.mapNotNull { it.getOrNull(i) } }
-        return inTurn.distinctBy { Hashtags.key(it.tag) }.sortedByDescending { reasons.getValue(Hashtags.key(it.tag)) }.take(n)
+        val best = inTurn.distinctBy { Hashtags.key(it.tag) }.sortedByDescending { reasons.getValue(Hashtags.key(it.tag)) }
+        val used = mine.filter { (it.why as? HashtagReason.Mine)?.times != 0 && !Hashtags.contains(picked, it.tag) }
+        return (best + used).distinctBy { Hashtags.key(it.tag) }.take(n)
     }
 
     /**

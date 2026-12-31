@@ -103,6 +103,7 @@ import app.fediferry.ui.crop.NormalisedCrop
 import app.fediferry.ui.editor.HashtagOffer
 import app.fediferry.ui.editor.HashtagSection
 import app.fediferry.ui.editor.HashtagSheet
+import app.fediferry.ui.editor.PostsRead
 import app.fediferry.ui.typingInsets
 import coil3.compose.AsyncImage
 import java.text.DateFormat
@@ -548,12 +549,18 @@ private fun ChannelPicker(state: DraftEditorState, enabled: Boolean, onPick: (St
 private fun Hashtags(state: DraftEditorState, post: PostDto, viewModel: DraftEditorViewModel, picker: HashtagPickerViewModel = viewModel()) {
     val focus = LocalFocusManager.current
     val picking by picker.state.collectAsState()
-    val offer = remember(state.hashtagList, state.hashtagUses, state.hashtagPosts, state.altModel, state.template, post) {
+    val offer = remember(state.hashtagList, state.hashtagUses, state.hashtagPosts, state.hashtagPostsLoading, state.altModel, state.channels, post) {
         HashtagOffer(
-            list = state.hashtagList,
+            list = state.ownHashtags,
             uses = state.hashtagUses,
             channelPosts = state.hashtagPosts[post.channelId].orEmpty(),
             allPosts = state.hashtagPosts.values.flatten(),
+            postsRead = when {
+                state.channel?.account == null -> PostsRead.NO_ACCOUNT
+                post.channelId in state.hashtagPosts -> PostsRead.YES
+                state.hashtagPostsLoading -> PostsRead.NOT_YET
+                else -> PostsRead.FAILED
+            },
             origin = ContentSource.fromName(post.origin),
             fromSource = viewModel.sourceHashtags(),
             fromChannel = state.template?.hashtagList.orEmpty(),
@@ -589,7 +596,9 @@ private fun Hashtags(state: DraftEditorState, post: PostDto, viewModel: DraftEdi
                 post.media.firstOrNull()?.let { picker.askAboutPicture(post.id, it.position, state.hashtagList, state.altModelId) }
             },
             onClose = {
-                viewModel.setHashtags(picking.picked, picking.addSource)
+                // Read now: the sheet calls this when it is gone, and one more may have been ticked on its way out.
+                val last = picker.state.value
+                viewModel.setHashtags(last.picked, last.addSource)
                 picker.close()
             },
         )

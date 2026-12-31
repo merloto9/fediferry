@@ -102,6 +102,9 @@ class ServerClient(
     // Long-polls wait on the server; the read timeout must outlast them.
     private val http = http.newBuilder().readTimeout(LONG_POLL_SECONDS + 15L, TimeUnit.SECONDS).build()
 
+    /** For what the server first has to read page by page elsewhere: a year of a busy account takes a while. */
+    private val patient = this.http.newBuilder().readTimeout(3, TimeUnit.MINUTES).build()
+
     suspend fun health(): Health = get("health", auth = false)
 
     suspend fun project(): ProjectInfo = get("project")
@@ -226,7 +229,7 @@ class ServerClient(
     suspend fun published(limit: Int = 20): PublishedPage = get("published", query = mapOf("limit" to limit.toString()))
 
     /** Analyze: every channel's numbers over the last [days] days; a server without the `insights` feature answers 404. */
-    suspend fun insights(days: Int): InsightsPage = get("insights", query = mapOf("days" to days.toString()))
+    suspend fun insights(days: Int): InsightsPage = get("insights", query = mapOf("days" to days.toString()), client = patient)
 
     suspend fun suggestAlt(postId: String, position: Int, modelId: String? = null): AltSuggestion =
         post("posts/$postId/media/$position/alt-suggestion", json.encodeToString(AltSuggestionRequest(modelId)))
@@ -321,8 +324,8 @@ class ServerClient(
         }
     }
 
-    private suspend inline fun <reified T> get(path: String, auth: Boolean = true, query: Map<String, String> = emptyMap()): T =
-        call(request(path, auth, query).get().build())
+    private suspend inline fun <reified T> get(path: String, auth: Boolean = true, query: Map<String, String> = emptyMap(), client: OkHttpClient = http): T =
+        call(request(path, auth, query).get().build(), client)
 
     private suspend inline fun <reified T> post(path: String, body: String): T =
         call(request(path, auth = true).post(body.toRequestBody(JSON_TYPE)).build())
@@ -340,9 +343,9 @@ class ServerClient(
         }
     }
 
-    private suspend inline fun <reified T> call(request: Request): T = withContext(Dispatchers.IO) {
+    private suspend inline fun <reified T> call(request: Request, client: OkHttpClient = http): T = withContext(Dispatchers.IO) {
         val response = try {
-            http.newCall(request).execute()
+            client.newCall(request).execute()
         } catch (e: IOException) {
             throw ServerException(0, "client.unreachable", mapOf("reason" to (e.message ?: e.javaClass.simpleName)), e)
         }

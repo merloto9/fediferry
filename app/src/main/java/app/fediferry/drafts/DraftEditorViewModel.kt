@@ -89,8 +89,10 @@ data class DraftEditorState(
     val hashtagList: List<String> = emptyList(),
     val hashtagUses: Map<String, Int> = emptyMap(),
     val rememberSentHashtags: Boolean = false,
-    /** Each channel's own posts, which hashtags are suggested from; empty until read. */
+    /** Each channel's own posts, which hashtags are suggested from; a channel not read is missing. */
     val hashtagPosts: Map<String, List<PostStatsDto>> = emptyMap(),
+    /** [hashtagPosts] are still on their way. */
+    val hashtagPostsLoading: Boolean = true,
     val profiles: List<CleanupProfile> = emptyList(),
     /** Alt-text models, and the one picked for this post; null is the default from Settings. */
     val altModels: List<AiModel> = emptyList(),
@@ -113,6 +115,8 @@ data class DraftEditorState(
     val editable: Boolean get() = lock == EditLock.Held
     val altModel: AiModel? get() = AiModel.pick(altModels, altModelId)
     val channel: ChannelDto? get() = channels.firstOrNull { it.id == post?.channelId }
+    /** The list in Settings, and what the channels start their posts with, which need not be on it. */
+    val ownHashtags: List<String> get() = Hashtags.union(hashtagList, channels.flatMap { it.post.hashtagList })
     /** How posts on the draft's channel start: its text, hashtags and the rest. */
     val template: TemplateSpec? get() = channel?.post
 
@@ -165,7 +169,9 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             acquire(force = false)
             keepAlive = viewModelScope.launch { keepAlive() }
             // Last, and never waited for: reading a channel's posts may take a while.
-            HashtagHistory(getApplication()).load(api) { posts -> _state.update { it.copy(hashtagPosts = posts) } }
+            val connected = _state.value.channels.filter { it.account != null }.map { it.id }.toSet()
+            HashtagHistory(getApplication()).load(api, connected) { posts -> _state.update { it.copy(hashtagPosts = posts) } }
+            _state.update { it.copy(hashtagPostsLoading = false) }
         }
     }
 

@@ -269,8 +269,8 @@ through:
 
 | Page | What it offers | From |
 |---|---|---|
-| For you | the best of the next three; of the active ones only your own | |
-| Goes with | often used together with the picked ones | the channel's own posts of the last 90 days |
+| For you | the best of the next three; of the active ones only your own. Then the ones you use most | |
+| Goes with | often used together with the picked ones | the channel's own posts of the last 90 days, or of the last year with fewer than ten in that time |
 | Does well | their posts usually got clearly more than others | the same |
 | Active now | the instance's trends, and how much your own are used | the channel's instance |
 | From the picture | what an alt-text model suggests, only when you ask it to | the picture and your hashtag list, sent to that model |
@@ -278,7 +278,7 @@ through:
 | Source | the source's own hashtags | only for posts that came from one |
 
 *Goes with* and *Does well* (`HashtagAdvice`) need at least ten posts on the
-channel, which are normally read once a day. They show what went together, not
+channel, which are normally read once a day, when the app opens. They show what went together, not
 what caused it, so nothing is ticked by itself. The search goes through *Mine*
 at once, offline too; from two letters on it also asks the instance. Both the
 search and *Active now* go out without your account's token, unless the

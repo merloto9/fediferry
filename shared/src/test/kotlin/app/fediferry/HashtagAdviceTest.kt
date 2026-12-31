@@ -93,7 +93,14 @@ class HashtagAdviceTest {
         assertEquals(listOf("#b", "#a", "#c", "#D"), mixed.map { it.tag })
         assertEquals(Active(90), mixed.last().why)
         assertEquals(2, HashtagAdvice.forYou(with, well, active, mine, listOf("#X"), n = 2).size)
-        assertTrue(HashtagAdvice.forYou(emptyList(), emptyList(), emptyList(), mine, emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `for you fills up with the most used, so it has something before any post was read`() {
+        val mine = HashtagAdvice.mine(listOf("#Meme", "#Cats", "#Never"), mapOf("cats" to 9, "meme" to 4, "old" to 2), emptyList())
+        fun forYou(well: List<HashtagIdea>, vararg picked: String) = HashtagAdvice.forYou(emptyList(), well, emptyList(), mine, picked.toList()).map { it.tag }
+        assertEquals(listOf("#Cats", "#Meme", "#old"), forYou(emptyList()))
+        assertEquals(listOf("#Meme", "#old"), forYou(listOf(HashtagIdea("#Meme", DoesWell(5))), "#cats"))
     }
 
     @Test

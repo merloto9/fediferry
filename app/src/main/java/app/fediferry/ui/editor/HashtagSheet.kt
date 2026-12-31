@@ -65,6 +65,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,6 +95,9 @@ import app.fediferry.insights.HashtagReason
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Whether the draft's channel's own posts are there to suggest from. */
+internal enum class PostsRead { YES, NOT_YET, FAILED, NO_ACCOUNT }
+
 /** What the picker chooses from, besides what it asks the instance and the model. */
 internal data class HashtagOffer(
     /** The hashtags from Settings, and how often each was sent, by [Hashtags.key]. */
@@ -102,6 +106,7 @@ internal data class HashtagOffer(
     /** The draft's channel's own posts, and every channel's. */
     val channelPosts: List<PostStatsDto>,
     val allPosts: List<PostStatsDto>,
+    val postsRead: PostsRead,
     val origin: ContentSource?,
     val fromSource: List<String>,
     /** The ones the channel's settings pick. */
@@ -218,7 +223,7 @@ internal fun HashtagSheet(
 @Composable
 private fun Picked(picked: List<String>, onRemove: (String) -> Unit) {
     val row = rememberLazyListState()
-    var shown by remember { mutableStateOf(picked.size) }
+    var shown by remember { mutableIntStateOf(picked.size) }
     LaunchedEffect(picked.size) {
         if (picked.size > shown) row.animateScrollToItem(picked.lastIndex)
         shown = picked.size
@@ -272,16 +277,27 @@ private fun Pages(
             }
         }
         HorizontalPager(pager, Modifier.weight(1f), verticalAlignment = Alignment.Top, key = { pages[it] }) { i ->
-            val few = offer.channelPosts.size < HashtagAdvice.MIN_POSTS
+            // Why the posts say nothing, before saying that there are too few.
+            val silent = when (offer.postsRead) {
+                PostsRead.NOT_YET -> stringResource(R.string.hashtags_reading_posts)
+                PostsRead.FAILED -> stringResource(R.string.hashtags_posts_unread)
+                PostsRead.NO_ACCOUNT -> stringResource(R.string.hashtags_no_account)
+                PostsRead.YES ->
+                    if (offer.channelPosts.size < HashtagAdvice.MIN_POSTS) stringResource(R.string.hashtags_too_few_posts, HashtagAdvice.MIN_POSTS) else null
+            }
             when (pages[i]) {
                 HashtagPage.FOR_YOU -> Choices(
                     forYou.choices(), state.picked, picker::toggle,
-                    stringResource(if (forYou.isEmpty()) R.string.hashtags_for_you_empty else R.string.hashtags_for_you_explain),
+                    when {
+                        offer.postsRead == PostsRead.NOT_YET -> stringResource(R.string.hashtags_reading_posts)
+                        forYou.isEmpty() -> stringResource(R.string.hashtags_for_you_empty)
+                        else -> stringResource(R.string.hashtags_for_you_explain)
+                    },
                 )
                 HashtagPage.TOGETHER -> Choices(
                     together.choices(), state.picked, picker::toggle,
                     when {
-                        few -> stringResource(R.string.hashtags_too_few_posts, HashtagAdvice.MIN_POSTS)
+                        silent != null -> silent
                         state.basis.isEmpty() -> stringResource(R.string.hashtags_together_pick_first)
                         together.isEmpty() -> stringResource(R.string.hashtags_together_none)
                         else -> stringResource(R.string.hashtags_together_explain)
@@ -290,7 +306,7 @@ private fun Pages(
                 HashtagPage.WELL -> Choices(
                     well.choices(), state.picked, picker::toggle,
                     when {
-                        few -> stringResource(R.string.hashtags_too_few_posts, HashtagAdvice.MIN_POSTS)
+                        silent != null -> silent
                         well.isEmpty() -> stringResource(R.string.hashtags_well_none)
                         else -> stringResource(R.string.hashtags_well_explain)
                     },

@@ -10,6 +10,8 @@ Obtainium installs.
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-31
+
 App and server work in any combination; an older server reads only the last
 90 days for Analyze, and reads them as slowly as before. The hashtag picker
 needs a server of this version for what is active on the instance, the search

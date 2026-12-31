@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_drafts">Entwürfe</string>
-    <string name="drafts_title">Entwürfe</string>
     <string name="drafts_loading">Entwürfe werden gelesen…</string>
     <string name="drafts_empty">Noch keine Entwürfe. Teile ein Bild oder einen Link mit FediFerry – „Für später“ oder „Bearbeiten“ – und es landet hier.</string>
     <string name="drafts_no_text">Noch kein Text</string>

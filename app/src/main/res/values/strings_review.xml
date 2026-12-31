@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_review">Review</string>
-    <string name="review_title">Review</string>
     <string name="review_loading">Reading the ready posts…</string>
     <string name="review_empty">Nothing ready yet. Finish a draft and tap “Ready”.</string>
     <string name="review_empty_filtered">No ready posts here.</string>

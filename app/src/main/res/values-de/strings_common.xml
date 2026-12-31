@@ -15,7 +15,6 @@
     <string name="folder_move">In Ordner verschieben</string>
     <string name="folder_move_to">Verschieben nach</string>
     <string name="folder_back">Zurück zu allen Ordnern</string>
-    <string name="folder_not_in_any">In keinem Ordner</string>
     <plurals name="folder_post_count">
         <item quantity="one">%1$d Beitrag</item>
         <item quantity="other">%1$d Beiträge</item>

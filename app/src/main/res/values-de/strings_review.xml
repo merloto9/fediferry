@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_review">Review</string>
-    <string name="review_title">Review</string>
     <string name="review_loading">Fertige Beiträge werden gelesen…</string>
     <string name="review_empty">Noch nichts bereit. Stelle einen Entwurf fertig und tippe auf „Bereit“.</string>
     <string name="review_empty_filtered">Hier gibt es keine fertigen Beiträge.</string>

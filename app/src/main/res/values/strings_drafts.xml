@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_drafts">Drafts</string>
-    <string name="drafts_title">Drafts</string>
     <string name="drafts_loading">Reading the drafts…</string>
     <string name="drafts_empty">No drafts yet. Share a picture or a link with FediFerry — “Save for later” or “Compose” — and it lands here.</string>
     <string name="drafts_no_text">No text yet</string>

@@ -40,6 +40,14 @@ there and suggestions from the picture; the rest works with an older one.
 
 ### Changed
 
+- **Drafts and Review show posts as a grid of pictures**, three in a row and up
+  to the edge, without text, channel or labels below them. Folders in Review
+  stand in a row above. A post without a picture shows its text.
+- Drafts and Review have a search in place of the title, for text, hashtags,
+  picture descriptions, channels, sources, labels and folders, and filters for
+  channel, hashtag, label, source and missing picture descriptions, each with
+  how many posts are left. In Review a search looks into the folders too.
+- *Back* first ends a selection or search in Drafts and Review.
 - Analyze loads faster. It reads posts and interactions side by side, fetches
   only the interactions that are new, keeps the last numbers over a restart of
   the app, and switches to a shorter period without reading again.

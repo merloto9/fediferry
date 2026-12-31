@@ -63,10 +63,10 @@ import java.io.File
 
 /** Shares still on this phone, on their way to becoming drafts on the server. */
 @Composable
-internal fun PendingSharesRow(pending: List<PendingShare>, onRetry: () -> Unit, onDiscard: (PendingShare) -> Unit) {
+internal fun PendingSharesRow(pending: List<PendingShare>, onRetry: () -> Unit, onDiscard: (PendingShare) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val store = remember { ServiceLocator.pendingShares(context) }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.CloudUpload, contentDescription = null)

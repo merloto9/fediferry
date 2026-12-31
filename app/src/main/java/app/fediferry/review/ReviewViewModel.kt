@@ -35,6 +35,10 @@ import app.fediferry.backend.PostBackend
 import app.fediferry.backend.ScreenCache
 import app.fediferry.client.ServerException
 import app.fediferry.di.ServiceLocator
+import app.fediferry.find.Choice
+import app.fediferry.find.Facet
+import app.fediferry.find.PostFinder
+import app.fediferry.find.PostQuery
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,36 +47,34 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Which ready posts are shown. Like a file manager: the top shows the folders
- * and the posts in none, a folder its own posts; a label shows its posts
- * wherever they are filed.
- */
-sealed interface ReviewFilter {
-    data object All : ReviewFilter
-    data class Folder(val id: String) : ReviewFilter
-    data class Label(val name: String) : ReviewFilter
-}
-
 data class ReviewState(
     val posts: List<PostDto> = emptyList(),
     val folders: List<ReviewFolderDto> = emptyList(),
     val labels: List<LabelDto> = emptyList(),
     val channels: List<ChannelDto> = emptyList(),
-    val filter: ReviewFilter = ReviewFilter.All,
+    /** The open folder; null at the top. */
+    val folderId: String? = null,
+    val query: PostQuery = PostQuery(),
     val loadedOnce: Boolean = false,
     val error: String? = null,
 ) {
-    /** The posts shown as tiles; at the top, the folders are shown beside them. */
-    val shown: List<PostDto>
-        get() = when (val f = filter) {
-            ReviewFilter.All -> posts.filter { p -> p.reviewFolderId == null || folders.none { it.id == p.reviewFolderId } }
-            is ReviewFilter.Folder -> posts.filter { it.reviewFolderId == f.id }
-            is ReviewFilter.Label -> posts.filter { p -> p.labels.any { it.equals(f.name, ignoreCase = true) } }
-        }
+    private val finder get() = PostFinder(channels, folders)
 
-    val folder: ReviewFolderDto?
-        get() = (filter as? ReviewFilter.Folder)?.let { f -> folders.firstOrNull { it.id == f.id } }
+    val folder: ReviewFolderDto? get() = folders.firstOrNull { it.id == folderId }
+
+    /** Where [query] looks: the open folder, or at the top every post, whatever folder it is in. */
+    val within: List<PostDto> by lazy { folder?.let(::postsIn) ?: posts }
+
+    /**
+     * The posts shown as tiles. Like a file manager: a folder shows its own
+     * posts, and the top those in none, beside the folders.
+     */
+    val shown: List<PostDto> by lazy {
+        val here = if (folder == null && !query.isActive) posts.filter { p -> folders.none { it.id == p.reviewFolderId } } else within
+        finder.find(here, query)
+    }
+    val choices: Map<Facet, List<Choice>> by lazy { Facet.entries.associateWith { finder.choices(within, query, it) } }
+    val withoutAltText: Int by lazy { finder.withoutAltText(within, query) }
 
     fun postsIn(folder: ReviewFolderDto): List<PostDto> = posts.filter { it.reviewFolderId == folder.id }
 }
@@ -119,7 +121,10 @@ class ReviewViewModel(app: Application) : AndroidViewModel(app) {
         follow = null
     }
 
-    fun setFilter(filter: ReviewFilter) = _state.update { it.copy(filter = filter) }
+    /** Opens a folder, or with null goes back to the top; either way with everything in it. */
+    fun openFolder(id: String?) = _state.update { it.copy(folderId = id, query = it.query.cleared()) }
+
+    fun setQuery(query: PostQuery) = _state.update { it.copy(query = query) }
 
     fun refresh() = viewModelScope.launch {
         val api = backend ?: return@launch
@@ -130,12 +135,8 @@ class ReviewViewModel(app: Application) : AndroidViewModel(app) {
                         posts = l.posts.sortedByDescending { it.readyAt ?: it.updatedAt },
                         folders = l.folders, labels = l.labels, channels = l.channels,
                         loadedOnce = true, error = null,
-                        // A folder or label gone on another phone falls back to everything.
-                        filter = when (val f = s.filter) {
-                            is ReviewFilter.Folder -> if (l.folders.any { it.id == f.id }) f else ReviewFilter.All
-                            is ReviewFilter.Label -> if (l.labels.any { it.name.equals(f.name, ignoreCase = true) }) f else ReviewFilter.All
-                            else -> f
-                        },
+                        // A folder gone on another phone falls back to the top.
+                        folderId = s.folderId?.takeIf { id -> l.folders.any { it.id == id } },
                     )
                 }
             }

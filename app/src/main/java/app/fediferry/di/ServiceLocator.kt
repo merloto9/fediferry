@@ -45,6 +45,8 @@ import app.fediferry.data.SettingsStore
 import app.fediferry.data.TokenStore
 import app.fediferry.data.db.AppDatabase
 import app.fediferry.data.model.AiKind
+import app.fediferry.drafts.UnsavedEdits
+import java.io.File
 import app.fediferry.data.model.AiModel
 import app.fediferry.link.LinkResolver
 import app.fediferry.link.OkHttpMediaFetcher
@@ -77,6 +79,7 @@ object ServiceLocator {
     @Volatile private var tokenStore: TokenStore? = null
     @Volatile private var serverConnections: ServerConnections? = null
     @Volatile private var pendingShares: PendingShares? = null
+    @Volatile private var unsavedEdits: UnsavedEdits? = null
     @Volatile private var projectSync: ProjectSync? = null
     @Volatile private var aiModelStore: AiModels? = null
     @Volatile private var settingsStore: SettingsStore? = null
@@ -172,6 +175,10 @@ object ServiceLocator {
         projectSync ?: ProjectSync(
             context.applicationContext, database(context), serverConnections(context), aiModels(context), appScope,
         ).also { projectSync = it }
+    }
+
+    fun unsavedEdits(context: Context): UnsavedEdits = unsavedEdits ?: synchronized(this) {
+        unsavedEdits ?: UnsavedEdits(File(context.applicationContext.filesDir, "unsaved-edits.json"), appScope).also { unsavedEdits = it }
     }
 
     fun pendingShares(context: Context): PendingShares = pendingShares ?: synchronized(this) {

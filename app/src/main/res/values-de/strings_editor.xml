@@ -10,7 +10,6 @@
     <string name="editor_alt_text_busy">Das KI-Modell beschreibt das Bild …</string>
     <string name="editor_alt_text_failed">Die automatische Beschreibung ist fehlgeschlagen – der Beitrag geht ohne raus.</string>
     <string name="editor_alt_text_hint">Für Menschen, die das Bild nicht sehen können. Beschreibe, was es zeigt, auch den Text darin. Screenreader lesen das vor.</string>
-    <string name="editor_regenerate_alt_text">Bildbeschreibung neu erzeugen</string>
     <string name="editor_link_warning_title">Dieser Link verrät eventuell, wer ihn geteilt hat</string>
     <string name="editor_link_warning_body">Er wurde mit Angaben zum Absender geteilt, und ein bereinigter Link, der zum selben Beitrag führt, ließ sich nicht bestätigen. Deshalb wird er so gepostet, wie er geteilt wurde.</string>
     <string name="editor_remove_link">Link aus dem Beitrag entfernen</string>

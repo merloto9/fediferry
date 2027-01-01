@@ -77,6 +77,7 @@ object ServerMessages {
         )
         "post.lock_required" -> resources.getString(R.string.server_error_lock_required)
         "post.version_conflict" -> resources.getString(R.string.server_error_version_conflict)
+        UnsavedEdits.LOST -> resources.getString(R.string.draft_edit_lost)
         "post.not_draft" -> resources.getString(R.string.server_error_not_draft)
         "alt.no_model" -> resources.getString(R.string.server_error_alt_no_model)
         "alt.failed" -> resources.getString(R.string.server_error_alt_failed, args["reason"].orEmpty())

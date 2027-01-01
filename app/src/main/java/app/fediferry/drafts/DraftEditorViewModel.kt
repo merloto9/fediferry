@@ -35,6 +35,7 @@ import app.fediferry.api.PostStages
 import app.fediferry.api.Violation
 import app.fediferry.channel.PostValidator
 import app.fediferry.backend.PostBackend
+import app.fediferry.backend.ScreenCache
 import app.fediferry.client.ServerException
 import app.fediferry.data.model.AiKind
 import app.fediferry.data.model.AiModel
@@ -49,11 +50,10 @@ import app.fediferry.data.model.PlaceholderKey
 import app.fediferry.template.TemplateSpec
 import app.fediferry.di.ServiceLocator
 import app.fediferry.template.TemplateEngine
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,6 +81,9 @@ data class DraftEditorState(
     /** The draft as shown: the server's copy with this phone's unsaved edits on top. */
     val post: PostDto? = null,
     val loaded: Boolean = false,
+    /** The settings and channels [issues] are judged by are there; before, it would complain about what is merely not read yet. */
+    val settingsRead: Boolean = false,
+    val channelsRead: Boolean = false,
     val lock: EditLock = EditLock.Asking,
     /** Edits not on the server yet. */
     val unsaved: Boolean = false,
@@ -121,8 +124,10 @@ data class DraftEditorState(
     val template: TemplateSpec? get() = channel?.post
 
     /** What the channel would refuse, and what the person should know, as of the text on screen. */
-    val issues: List<Violation>
-        get() = post?.let { PostValidator.check(it, channel, placeholderKeys.map { k -> k.name }) }.orEmpty()
+    val issues: List<Violation> by lazy {
+        if (!settingsRead || !channelsRead) emptyList()
+        else post?.let { PostValidator.check(it, channel, placeholderKeys.map { k -> k.name }) }.orEmpty()
+    }
 }
 
 /**
@@ -131,11 +136,17 @@ data class DraftEditorState(
  * other; edits are saved a moment after typing stops, naming the version they
  * were made on. Losing the lock — another phone took over — stops editing and
  * says who has it.
+ *
+ * It opens with what the list of drafts already has, to look at while the
+ * draft itself, its lock and the rest are read; editing starts once both the
+ * newest text and the lock are there. Leaving hands what is not saved yet to
+ * [UnsavedEdits], so nobody waits for the server on the way out.
  */
 class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
 
     private val backend: PostBackend? get() = ServiceLocator.backend(getApplication())
     private val db = ServiceLocator.database(app)
+    private val unsavedEdits = ServiceLocator.unsavedEdits(app)
 
     private val _state = MutableStateFlow(DraftEditorState())
     val state: StateFlow<DraftEditorState> = _state.asStateFlow()
@@ -145,34 +156,93 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
     private var postId: String? = null
     private val saving = Mutex()
     private var saveJob: Job? = null
-    private var keepAlive: Job? = null
+    /** Opening the draft, then keeping its lock. */
+    private var session: Job? = null
+    private var closed = false
 
     fun load(id: String) {
         if (postId == id) return
         postId = id
+        val api = backend ?: return
+        val listed = ScreenCache.get<DraftsState>(api, DraftsViewModel.SCREEN)
+        val kept = unsavedEdits.of(api.key, id)
+        _state.update {
+            it.copy(
+                unsaved = kept != null,
+                post = kept?.edited ?: listed?.drafts?.firstOrNull { d -> d.id == id },
+                channels = listed?.channels.orEmpty(),
+                channelsRead = listed != null,
+            )
+        }
+        viewModelScope.launch { readSettings() }
+        session = viewModelScope.launch {
+            open(api, id)
+            keepAlive()
+        }
         viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    placeholderKeys = db.placeholderKeys().all(),
-                    hashtagList = db.hashtags().all().map { h -> h.tag },
-                    hashtagUses = db.hashtagUsage().all().associate { u -> u.key to u.uses },
-                    rememberSentHashtags = ServiceLocator.settings(getApplication()).current().rememberSentHashtags,
-                    profiles = db.cleanup().profiles(),
-                    altModels = ServiceLocator.aiModels(getApplication()).ofKind(AiKind.ALT_TEXT),
-                    imageModels = ServiceLocator.aiModels(getApplication()).ofKind(AiKind.IMAGE_EDIT),
-                    imageInstruction = ServiceLocator.settings(getApplication()).current().imageInstruction,
-                )
-            }
-            val api = backend ?: return@launch
-            runCatching { api.channels() }.onSuccess { channels -> _state.update { it.copy(channels = channels) } }
-            reload()
-            acquire(force = false)
-            keepAlive = viewModelScope.launch { keepAlive() }
-            // Last, and never waited for: reading a channel's posts may take a while.
+            runCatching { api.channels() }.onSuccess { channels -> _state.update { it.copy(channels = channels, channelsRead = true) } }
+            // Never waited for: reading a channel's posts may take a while.
             val connected = _state.value.channels.filter { it.account != null }.map { it.id }.toSet()
             HashtagHistory(getApplication()).load(api, connected) { posts -> _state.update { it.copy(hashtagPosts = posts) } }
             _state.update { it.copy(hashtagPostsLoading = false) }
         }
+    }
+
+    private suspend fun readSettings() {
+        val settings = ServiceLocator.settings(getApplication()).current()
+        val models = ServiceLocator.aiModels(getApplication())
+        val keys = db.placeholderKeys().all()
+        val hashtags = db.hashtags().all().map { h -> h.tag }
+        val uses = db.hashtagUsage().all().associate { u -> u.key to u.uses }
+        val profiles = db.cleanup().profiles()
+        val altModels = models.ofKind(AiKind.ALT_TEXT)
+        val imageModels = models.ofKind(AiKind.IMAGE_EDIT)
+        _state.update {
+            it.copy(
+                placeholderKeys = keys,
+                hashtagList = hashtags,
+                hashtagUses = uses,
+                rememberSentHashtags = settings.rememberSentHashtags,
+                profiles = profiles,
+                altModels = altModels,
+                imageModels = imageModels,
+                imageInstruction = settings.imageInstruction,
+                settingsRead = true,
+            )
+        }
+    }
+
+    /** Reads the draft and asks for its lock at the same time. */
+    private suspend fun open(api: PostBackend, id: String) {
+        // Left a moment ago and still being saved: that comes first.
+        unsavedEdits.settle(id)
+        coroutineScope {
+            val lock = async { runCatching { api.lockPost(id) } }
+            reload()
+            val answer = lock.await()
+            val post = base ?: return@coroutineScope
+            answer.onSuccess {
+                // Read while another phone still held it: that phone may have saved since.
+                if (post.lock != null && post.lock?.deviceId != api.deviceId) reload()
+                hold()
+            }.onFailure { handle(it) }
+        }
+    }
+
+    /** The lock and the newest text are here: editing can start, with what was left unsaved last time. */
+    private fun hold() {
+        val fresh = base ?: return
+        val kept = backend?.let { unsavedEdits.of(it.key, fresh.id) }
+        if (kept != null) {
+            if (kept.base.version == fresh.version) {
+                _state.update { it.copy(post = kept.edited.copy(lock = fresh.lock), lock = EditLock.Held) }
+                edit { it }
+                return
+            }
+            unsavedEdits.forget(fresh.id)
+            if (diff(fresh, kept.edited) != null) _state.update { it.copy(message = UnsavedEdits.LOST to emptyMap()) }
+        }
+        _state.update { it.copy(lock = EditLock.Held) }
     }
 
     /** Reads the draft again; edits not yet saved are dropped. */
@@ -184,7 +254,8 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { e ->
                 val code = (e as? ServerException)?.code
                 _state.update { it.copy(loaded = true, post = if (code == "not_found" || (e as? ServerException)?.status == 404) null else it.post) }
-                if (e is ServerException && e.unreachable) _state.update { it.copy(lock = EditLock.Offline) }
+                // Never read, for whatever reason: there is nothing to edit yet, and it is tried again.
+                if (_state.value.post != null && (base == null || (e as? ServerException)?.unreachable == true)) _state.update { it.copy(lock = EditLock.Offline) }
             }
     }
 
@@ -206,9 +277,9 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
         }
         runCatching { api.lockPost(id, force) }
             .onSuccess {
-                // Taking over: what the other phone saved last is what we edit.
-                if (force) reload()
-                _state.update { it.copy(lock = EditLock.Held) }
+                // What the other phone saved last is what we edit.
+                reload()
+                hold()
             }
             .onFailure { handle(it) }
     }
@@ -245,11 +316,13 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             "post.lock_required" -> _state.update { it.copy(lock = EditLock.Elsewhere("", 0L)) }
             "post.not_draft" -> _state.update { it.copy(lock = EditLock.Frozen(error.args["stage"].orEmpty())) }
             "post.version_conflict" -> {
+                postId?.let(unsavedEdits::forget)
                 reload()
                 _state.update { it.copy(message = error.code to error.args) }
             }
             else -> {
-                if (error?.unreachable == true && _state.value.lock != EditLock.Held) _state.update { it.copy(lock = EditLock.Offline) }
+                // Whatever kept it from opening: say so, and try again.
+                if (_state.value.lock == EditLock.Asking || (error?.unreachable == true && _state.value.lock != EditLock.Held)) _state.update { it.copy(lock = EditLock.Offline) }
                 _state.update { it.copy(message = (error?.code ?: "client.unknown") to error?.args.orEmpty()) }
             }
         }
@@ -258,7 +331,7 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
     // --- editing -----------------------------------------------------------------
 
     private fun edit(block: (PostDto) -> PostDto) {
-        if (!_state.value.editable) return
+        if (closed || !_state.value.editable) return
         _state.update { s -> s.copy(post = s.post?.let(block), unsaved = true, refusals = emptyList()) }
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
@@ -403,11 +476,12 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { send(patch) }
     }
 
-    private suspend fun send(patch: PostPatch) {
+    // Like a save, finished once started: the next change names the version this one makes.
+    private suspend fun send(patch: PostPatch) = withContext(NonCancellable) {
         flush()
         saving.withLock {
-            val api = backend ?: return
-            val from = base ?: return
+            val api = backend ?: return@withLock
+            val from = base ?: return@withLock
             runCatching { api.patchPost(from.id, from.version, patch) }
                 .onSuccess { saved -> base = saved; _state.update { it.copy(post = saved) } }
                 .onFailure { handle(it) }
@@ -431,11 +505,13 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             val edited = _state.value.post ?: return
             val patch = diff(from, edited) ?: run {
                 _state.update { it.copy(unsaved = false) }
+                unsavedEdits.forget(from.id)
                 return
             }
             runCatching { api.patchPost(from.id, from.version, patch) }
                 .onSuccess { saved ->
                     base = saved
+                    unsavedEdits.forget(saved.id)
                     _state.update { s ->
                         // Typed on while saving: keep that, on the new version.
                         val now = s.post
@@ -473,11 +549,27 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
-    /** Leaves the draft: saves, lets go of the lock, then [onDone]. */
-    fun close(onDone: () -> Unit) = viewModelScope.launch {
-        flush()
-        release()
+    /** Leaves the draft at once; what is not saved yet is saved behind it. */
+    fun close(onDone: () -> Unit) {
+        if (closed) return
+        leave()
         onDone()
+    }
+
+    private fun leave() {
+        closed = true
+        val opening = session
+        opening?.cancel()
+        saveJob?.cancel()
+        val api = backend ?: return
+        val id = postId ?: return
+        // Held, or asked for and perhaps granted by now; otherwise there is nothing to save or to let go of.
+        val held = _state.value.lock == EditLock.Held
+        if (!held && _state.value.lock != EditLock.Asking) return
+        unsavedEdits.leave(api, id, base.takeIf { held }, _state.value.post.takeIf { held }) {
+            opening?.join()
+            saving.withLock { base?.let { from -> _state.value.post?.let { from to it } } }.takeIf { held }
+        }
     }
 
     fun delete(onDone: () -> Unit) = viewModelScope.launch {
@@ -486,31 +578,18 @@ class DraftEditorViewModel(app: Application) : AndroidViewModel(app) {
         saveJob?.cancel()
         runCatching { api.deletePost(id) }
             .onSuccess {
-                _state.update { it.copy(lock = EditLock.Asking) }
+                closed = true
+                unsavedEdits.forget(id)
                 onDone()
             }
             .onFailure { handle(it) }
     }
 
-    private suspend fun release() {
-        if (_state.value.lock != EditLock.Held) return
-        val api = backend ?: return
-        val id = postId ?: return
-        _state.update { it.copy(lock = EditLock.Asking) }
-        withContext(NonCancellable) { runCatching { api.unlockPost(id) } }
-    }
-
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     override fun onCleared() {
-        keepAlive?.cancel()
         // Left without "back" (the app was closed): save and let go anyway.
-        if (_state.value.lock == EditLock.Held) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                flush()
-                release()
-            }
-        }
+        if (!closed) leave()
     }
 
     private fun inputs(post: PostDto) = TemplateEngine.Inputs(

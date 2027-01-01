@@ -44,6 +44,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +86,7 @@ fun DraftsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val pending by viewModel.pending.collectAsState()
+    val unsaved by viewModel.unsavedCount.collectAsState(0)
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var selection by remember { mutableStateOf(emptySet<String>()) }
@@ -166,6 +168,18 @@ fun DraftsScreen(
         ) {
             state.error?.takeIf { it != "client.unreachable" }?.let { code ->
                 item(span = { GridItemSpan(maxLineSpan) }) { Notice(Icons.Outlined.Warning, ServerMessages.describe(resources, code)) }
+            }
+            if (unsaved > 0) {
+                item(key = "unsaved", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            pluralStringResource(R.plurals.drafts_unsaved, unsaved, unsaved),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = viewModel::retryUnsaved) { Text(stringResource(R.string.action_retry)) }
+                    }
+                }
             }
             if (pending.isNotEmpty()) {
                 item(key = "pending", span = { GridItemSpan(maxLineSpan) }) {

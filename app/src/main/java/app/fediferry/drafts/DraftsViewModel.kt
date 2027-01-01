@@ -36,10 +36,12 @@ import app.fediferry.find.PostQuery
 import app.fediferry.upload.PendingShare
 import app.fediferry.upload.UploadWorker
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -79,6 +81,10 @@ class DraftsViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(ScreenCache.get<DraftsState>(ServiceLocator.backend(app), SCREEN)?.copy(error = null) ?: DraftsState())
     val state: StateFlow<DraftsState> = _state
 
+    private val unsavedEdits = ServiceLocator.unsavedEdits(app)
+    /** How many drafts have changes that could not be saved yet. */
+    val unsavedCount: Flow<Int> = unsavedEdits.all.map { all -> all.count { it.failed && it.project == backend?.key } }
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages
 
@@ -88,17 +94,19 @@ class DraftsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.collect { if (it.loadedOnce) ScreenCache.put(ServiceLocator.backend(getApplication()), SCREEN, it) }
         }
+        viewModelScope.launch { unsavedEdits.lost.collect(_messages::tryEmit) }
     }
 
     fun start() {
         refresh()
+        retryUnsaved()
         if (follow?.isActive == true) return
         val source = backend ?: return
         follow = viewModelScope.launch {
             // Back in reach after a gap: read again rather than wait for the next change.
             launch {
                 var wasOk = source.reachable.value.ok
-                source.reachable.collect { r -> if (r.ok && !wasOk) refresh(); wasOk = r.ok }
+                source.reachable.collect { r -> if (r.ok && !wasOk) { refresh(); retryUnsaved() }; wasOk = r.ok }
             }
             source.changes().collect { types -> if ("post" in types || "channel" in types) refresh() }
         }
@@ -123,7 +131,7 @@ class DraftsViewModel(app: Application) : AndroidViewModel(app) {
     fun delete(ids: Collection<String>) = viewModelScope.launch {
         val api = backend ?: return@launch
         ids.forEach { id ->
-            runCatching { api.deletePost(id) }.onFailure { e -> _messages.tryEmit((e as? ServerException)?.code ?: "client.unknown") }
+            runCatching { api.deletePost(id) }.onSuccess { unsavedEdits.forget(id) }.onFailure { e -> _messages.tryEmit((e as? ServerException)?.code ?: "client.unknown") }
         }
         refresh()
     }
@@ -131,13 +139,19 @@ class DraftsViewModel(app: Application) : AndroidViewModel(app) {
     /** Tries waiting shares again now, e.g. after the network came back. */
     fun retryUploads() = UploadWorker.enqueue(getApplication())
 
+    /** Tries again to save what the editor left behind. */
+    fun retryUnsaved() {
+        backend?.let(unsavedEdits::retry)
+    }
+
     fun discardPending(share: PendingShare) = ServiceLocator.pendingShares(getApplication()).remove(share)
 
     fun thumbnailUrl(assetId: String): String? = backend?.thumbnailUrl(assetId)
 
     override fun onCleared() = stop()
 
-    private companion object {
+    companion object {
+        /** Under which [ScreenCache] keeps the list; the editor opens with a draft from it. */
         const val SCREEN = "drafts"
     }
 }

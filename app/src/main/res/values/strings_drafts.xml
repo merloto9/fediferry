@@ -12,7 +12,6 @@
     <string name="draft_saving">Saving…</string>
     <string name="draft_gone">This draft is gone. It may have been deleted on another phone.</string>
     <string name="draft_done">Done</string>
-    <string name="draft_lock_asking">Asking the server whether you can edit…</string>
     <string name="draft_lock_elsewhere">%1$s is editing this draft. If it goes quiet, the draft is free again at %2$s.</string>
     <string name="draft_lock_lost">Another phone took over this draft. You can look, but not edit.</string>
     <string name="draft_another_phone">Another phone</string>
@@ -24,7 +23,7 @@
     <string name="draft_length">%1$d characters</string>
     <string name="draft_length_of">%1$d of %2$d characters</string>
     <string name="draft_channel">Post to: %1$s</string>
-    <string name="draft_pick_channel">pick a channel</string>
+    <string name="draft_pick_channel">Pick a channel</string>
     <string name="draft_no_channels">No channel yet. Add one in Settings → Channels.</string>
 
     <string name="draft_offline">No connection to the server right now.</string>
@@ -45,4 +44,23 @@
         <item quantity="other">%1$d drafts started; the first is open.</item>
     </plurals>
     <string name="draft_saved_generic">Saved</string>
+    <string name="draft_opening">Opening…</string>
+    <string name="draft_unsaved">Not saved yet</string>
+    <string name="draft_edit_lost">Your last change was not taken over: the draft was changed on another phone, or is no draft any more.</string>
+    <string name="draft_to_picture">Back to the picture</string>
+    <string name="draft_text">Text</string>
+    <string name="draft_suggest">Suggest</string>
+    <string name="draft_picture_of">%1$d of %2$d</string>
+    <string name="draft_description_of">Description of picture %1$d</string>
+    <string name="draft_no_warning">None</string>
+    <string name="draft_complete">All set</string>
+    <string name="draft_channel_name">Channel</string>
+    <plurals name="draft_undescribed">
+        <item quantity="one">Description missing</item>
+        <item quantity="other">%1$d descriptions missing</item>
+    </plurals>
+    <plurals name="drafts_unsaved">
+        <item quantity="one">Changes to %1$d draft are not saved yet.</item>
+        <item quantity="other">Changes to %1$d drafts are not saved yet.</item>
+    </plurals>
 </resources>

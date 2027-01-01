@@ -10,7 +10,6 @@
     <string name="editor_alt_text_busy">Asking the vision model to describe the picture…</string>
     <string name="editor_alt_text_failed">Automatic description failed — the post will go out without one.</string>
     <string name="editor_alt_text_hint">For people who cannot see the picture. Say what it shows, including any text in it. Screen readers read this aloud.</string>
-    <string name="editor_regenerate_alt_text">Regenerate alt text</string>
     <string name="editor_link_warning_title">This link may show who shared it</string>
     <string name="editor_link_warning_body">It was shared with details about the sender, and a clean link that still leads to the same post couldn\'t be confirmed, so it is posted as shared.</string>
     <string name="editor_remove_link">Take the link out of the post</string>

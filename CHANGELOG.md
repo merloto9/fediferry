@@ -35,6 +35,17 @@ settings afterwards.
   or as tiles, and order them by popular, newest or best of the week where the
   platform can. A source that fails is named and the others go on.
 
+- **A draft opens on its picture.** It fills the screen's width, several are
+  swiped through, and text, hashtags, description and the rest follow below.
+  Scrolled down, the picture stays in the top bar. *Ready* is always in reach,
+  next to what is still missing; tapping that goes there.
+
+- **Drafts open and close faster.** Picture and text show at once from the
+  list, while the newest version, the channels and the edit lock are read at
+  the same time. Going back no longer waits for the server: changes are saved
+  in the background, and kept on the phone until there is a connection. A
+  change another phone got ahead of is not written over it; the app says so.
+
 ### Fixed
 
 - With a server connected, a picture picked in Sources keeps its post's text

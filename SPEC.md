@@ -317,8 +317,9 @@ Declare intent filters for `image/*` and `text/plain` on both `ACTION_SEND` and
 ## Screens
 
 - **Inbox** — grid of drafts and failures, multi-select, bulk post, reorder.
-- **Editor** — image preview, body text, alt text with regenerate, visibility
-  chip, CW field, template picker.
+- **Editor** — the picture first, as large as the screen takes it; below it body
+  text, hashtags, alt text with regenerate, channel, visibility and CW. *Ready*
+  stays in reach with what is still missing.
 - **Settings** — accounts, templates, alt-text provider config, default undo delay.
 
 ## Open questions for implementation

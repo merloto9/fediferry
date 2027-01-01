@@ -12,7 +12,6 @@
     <string name="draft_saving">Wird gespeichert…</string>
     <string name="draft_gone">Diesen Entwurf gibt es nicht mehr. Vielleicht wurde er auf einem anderen Gerät gelöscht.</string>
     <string name="draft_done">Fertig</string>
-    <string name="draft_lock_asking">Der Server wird gefragt, ob du bearbeiten kannst…</string>
     <string name="draft_lock_elsewhere">%1$s bearbeitet diesen Entwurf. Meldet es sich nicht mehr, ist der Entwurf um %2$s wieder frei.</string>
     <string name="draft_lock_lost">Ein anderes Gerät hat den Entwurf übernommen. Du kannst ihn ansehen, aber nicht bearbeiten.</string>
     <string name="draft_another_phone">Ein anderes Gerät</string>
@@ -45,4 +44,23 @@
         <item quantity="other">%1$d Entwürfe angelegt; der erste ist offen.</item>
     </plurals>
     <string name="draft_saved_generic">Gespeichert</string>
+    <string name="draft_opening">Wird geöffnet…</string>
+    <string name="draft_unsaved">Noch nicht gespeichert</string>
+    <string name="draft_edit_lost">Deine letzte Änderung wurde nicht übernommen: Der Entwurf wurde auf einem anderen Gerät geändert oder ist keiner mehr.</string>
+    <string name="draft_to_picture">Zurück zum Bild</string>
+    <string name="draft_text">Text</string>
+    <string name="draft_suggest">Vorschlagen</string>
+    <string name="draft_picture_of">%1$d von %2$d</string>
+    <string name="draft_description_of">Beschreibung für Bild %1$d</string>
+    <string name="draft_no_warning">Keine</string>
+    <string name="draft_complete">Alles da</string>
+    <string name="draft_channel_name">Kanal</string>
+    <plurals name="draft_undescribed">
+        <item quantity="one">Beschreibung fehlt</item>
+        <item quantity="other">%1$d Beschreibungen fehlen</item>
+    </plurals>
+    <plurals name="drafts_unsaved">
+        <item quantity="one">Änderungen an %1$d Entwurf sind noch nicht gespeichert.</item>
+        <item quantity="other">Änderungen an %1$d Entwürfen sind noch nicht gespeichert.</item>
+    </plurals>
 </resources>

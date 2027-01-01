@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,6 +68,7 @@ import app.fediferry.R
 import app.fediferry.api.PostDto
 import app.fediferry.find.PostFinder
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import kotlinx.coroutines.flow.drop
 
 /** The grid Drafts and Review lay their posts in: three columns on a phone, more where there is room. */
@@ -104,7 +107,10 @@ fun PostTile(
         // A picked one steps back a little, so it stands out also without its colour.
         Box(Modifier.fillMaxSize().padding(if (selected) 10.dp else 0.dp)) {
             if (thumbnailUrl != null) {
-                AsyncImage(model = thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                // Kept under its address, for the editor to show until the whole picture is there.
+                val context = LocalContext.current
+                val picture = remember(thumbnailUrl) { ImageRequest.Builder(context).data(thumbnailUrl).memoryCacheKey(thumbnailUrl).build() }
+                AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 Text(
                     text,

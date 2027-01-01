@@ -96,11 +96,12 @@ fun VisibilityPicker(
     onSelect: (Visibility) -> Unit,
     text: String,
     modifier: Modifier = Modifier,
-    title: String = stringResource(R.string.options_visibility),
+    /** Null where something above already says what this is. */
+    title: String? = stringResource(R.string.options_visibility),
     titleStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = titleStyle)
+        if (title != null) Text(title, style = titleStyle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Visibility.entries.forEach { visibility ->
                 FilterChip(

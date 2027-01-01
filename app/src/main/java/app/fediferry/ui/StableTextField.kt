@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 
 /**
@@ -67,6 +69,8 @@ fun StableTextField(
     singleLine: Boolean = false,
     minLines: Int = 1,
     enabled: Boolean = true,
+    /** False where a heading above already names the field; [label] is then only read out. */
+    showLabel: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     var text by remember(key) { mutableStateOf(value) }
@@ -82,7 +86,7 @@ fun StableTextField(
             text = it
             onValueChange(it)
         },
-        label = { Text(label) },
+        label = if (showLabel) { { Text(label) } } else null,
         placeholder = placeholder?.let { { Text(it) } },
         supportingText = supportingText,
         trailingIcon = trailingIcon,
@@ -90,6 +94,7 @@ fun StableTextField(
         minLines = minLines,
         enabled = enabled,
         visualTransformation = visualTransformation,
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        modifier = modifier.onFocusChanged { focused = it.isFocused }
+            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label }),
     )
 }

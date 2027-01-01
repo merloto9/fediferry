@@ -10,6 +10,8 @@ Obtainium installs.
 
 ## [Unreleased]
 
+## [0.27.0] — 2027-01-01
+
 App and server work in any combination. An older server drops what a picked
 post says (title, channel, …) and does not pass Lemmy communities on to the
 project's other phones. Update the server and every phone before unticking
@@ -41,9 +43,9 @@ settings afterwards.
 ### Changed
 
 - **Sources is one feed to scroll.** Everything you follow is mixed together
-  and reads on as you scroll. Show posts large
-  or as tiles, and order them by popular, newest or best of the week where the
-  platform can. A source that fails is named and the others go on.
+  and reads on as you scroll. Show posts large or as tiles, and order them by
+  popular, newest or best of the week where the platform can. A source that
+  fails is named and the others go on.
 
 - **A draft opens on its picture.** It fills the screen's width, several are
   swiped through, and text, hashtags, description and the rest follow below.

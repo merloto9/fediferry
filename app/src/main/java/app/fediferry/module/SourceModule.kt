@@ -22,7 +22,9 @@ package app.fediferry.module
 import androidx.annotation.StringRes
 import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.SourceField
+import app.fediferry.feed.SourceFeed
 import app.fediferry.link.LinkResolver
+import app.fediferry.module.lemmy.LemmyModule
 import app.fediferry.module.ninegag.NineGagModule
 import app.fediferry.module.pinterest.PinterestModule
 import app.fediferry.module.reddit.RedditModule
@@ -65,13 +67,18 @@ interface SourceModule {
      * other way — YouTube feeds the Sources space, not the share sheet.
      */
     fun resolver(http: OkHttpClient): LinkResolver?
+
+    /** Its posts to browse in the Sources space, or null when only shared links reach it. */
+    fun feed(http: OkHttpClient): SourceFeed? = null
 }
 
 /** The loaded modules, in the order Settings lists them. */
 object Modules {
-    val all: List<SourceModule> = listOf(NineGagModule, PinterestModule, RedditModule, YouTubeModule)
+    val all: List<SourceModule> = listOf(NineGagModule, LemmyModule, PinterestModule, RedditModule, YouTubeModule)
 
     fun of(source: ContentSource): SourceModule = all.first { it.source == source }
 
     fun resolvers(http: OkHttpClient): List<LinkResolver> = all.mapNotNull { it.resolver(http) }
+
+    fun feeds(http: OkHttpClient): List<SourceFeed> = all.mapNotNull { it.feed(http) }
 }

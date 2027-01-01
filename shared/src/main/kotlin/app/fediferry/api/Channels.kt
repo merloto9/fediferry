@@ -20,6 +20,7 @@
 package app.fediferry.api
 
 import app.fediferry.data.model.ContentSource
+import app.fediferry.data.model.KnownSources
 import app.fediferry.data.model.Hashtags
 import app.fediferry.template.TemplateSpec
 import kotlinx.serialization.Serializable
@@ -102,7 +103,7 @@ data class PostSettings(
     val staticAltText: String? = null,
     override val addSourceHashtags: Boolean = true,
     /** Sources whose data this channel's text ignores: their placeholders come out empty. */
-    val excludedSources: Set<ContentSource> = emptySet(),
+    @Serializable(with = KnownSources::class) val excludedSources: Set<ContentSource> = emptySet(),
 ) : TemplateSpec {
     override val hashtagList: List<String> get() = Hashtags.parse(tags)
     override fun usesSource(source: ContentSource): Boolean = source !in excludedSources

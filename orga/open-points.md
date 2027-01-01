@@ -6,6 +6,9 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
 
 ## Next
 
+- **Reddit in Sources.** Followed subreddits open in a Custom Tab whose button
+  hands the open post to FediFerry, like a share. No feed of our own: see
+  SPEC.md, *Browsing a source*.
 - **Confirm that a post went out.** Without a server, `PhonePublishWorker`
   only notifies when sending finally failed. Show "Posted" with a link to the
   post, or "Scheduled for …".
@@ -19,5 +22,7 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
 ## Ideas
 
 - **Video**, e.g. a shared screen recording. See SPEC.md, *Open questions*.
+- **More feeds in Sources**: Mastodon hashtags, 9GAG, PieFed communities
+  (PieFed does not answer Lemmy's API), and videos from Lemmy.
 - **More platforms**, such as Pixelfed. Channels already detect the platform,
   but only Mastodon can be connected.

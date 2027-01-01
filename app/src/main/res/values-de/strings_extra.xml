@@ -51,6 +51,13 @@
     <string name="extra_module_reddit_summary">Holt das Bild eines geteilten Beitrags, das erste Bild einer Galerie, ein GIF als Video oder ein Video mit Ton.</string>
     <string name="extra_field_reddit_title">Der Titel des Beitrags.</string>
     <string name="extra_field_reddit_subreddit">Das Subreddit, in dem er gepostet wurde, ohne das r/.</string>
+    <string name="extra_module_lemmy_summary">Folgt Communities im Bereich Quellen; wählst du das Bild eines Beitrags, öffnet es sich im Editor.</string>
+    <string name="extra_module_lemmy_recognises">Communities, die du unter Quellen hinzufügst – keine geteilten Links</string>
+    <string name="extra_field_lemmy_title">Der Titel des Beitrags.</string>
+    <string name="extra_field_lemmy_text">Der Text unter dem Bild, falls es einen gibt.</string>
+    <string name="extra_field_lemmy_community">Der Name der Community, ohne ihren Server.</string>
+    <string name="extra_field_lemmy_author">Wer ihn gepostet hat, als name@server.</string>
+    <string name="extra_field_lemmy_alt">Die Bildbeschreibung der Person, die ihn gepostet hat.</string>
     <string name="extra_module_youtube_summary">Folgt Kanälen im Bereich Quellen; wählst du das Bild eines Community-Beitrags, öffnet es sich im Editor.</string>
     <string name="extra_module_youtube_recognises">Kanäle, die du unter Quellen hinzufügst – keine geteilten Links</string>
     <string name="extra_field_youtube_text">Der Text des Community-Beitrags.</string>

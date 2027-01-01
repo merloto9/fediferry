@@ -19,6 +19,7 @@
  */
 package app.fediferry.server
 
+import app.fediferry.data.model.ContentSource
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -34,6 +35,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
+import kotlinx.serialization.json.Json
 
 /** Media and the share intake, under the authenticated API. */
 fun Route.intakeRoutes(services: Services) {
@@ -77,7 +79,8 @@ fun Route.intakeRoutes(services: Services) {
     /**
      * One share from a phone — a picture, a link, a text, or a link and a
      * picture — made a draft. Multipart fields: `file` (optional), `link`,
-     * `text`, `mode`, `capturedAt`. Repeating the same share id returns the
+     * `text`, `mode`, `capturedAt`, and for a picture picked from a feed
+     * `origin` and `fields` (a JSON object). Repeating the same share id returns the
      * first result.
      */
     put("/ingest/{shareId}") {
@@ -94,10 +97,16 @@ fun Route.intakeRoutes(services: Services) {
             upload = received.upload,
             capturedAt = form["capturedAt"]?.toLongOrNull(),
             autoCrop = form["autoCrop"] == "true",
+            picked = ContentSource.fromName(form["origin"])?.let { Intake.Picked(it, pickedFields(it, form["fields"])) },
         )
         call.respond(if (result.replayed) HttpStatusCode.OK else HttpStatusCode.Created, result)
     }
 }
+
+/** The fields [source] declares, out of what the phone sent; anything else is dropped. */
+private fun pickedFields(source: ContentSource, sent: String?): Map<String, String> =
+    runCatching { Json.decodeFromString<Map<String, String>>(sent.orEmpty()) }.getOrDefault(emptyMap())
+        .filterKeys { it in source.fieldNames }
 
 private class Received(val upload: Upload?)
 

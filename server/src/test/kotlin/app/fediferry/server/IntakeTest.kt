@@ -111,12 +111,16 @@ class IntakeTest {
         link: String? = null,
         text: String? = null,
         picture: ByteArray? = null,
+        origin: String? = null,
+        fields: String? = null,
     ): HttpResponse = submitFormWithBinaryData(
         url = "/api/v1/ingest/$shareId",
         formData = formData {
             link?.let { append("link", it) }
             text?.let { append("text", it) }
             append("mode", "SAVE")
+            origin?.let { append("origin", it) }
+            fields?.let { append("fields", it) }
             picture?.let {
                 append("file", it, Headers.build {
                     append(HttpHeaders.ContentType, "image/png")
@@ -303,4 +307,27 @@ class IntakeTest {
 
     private suspend fun drafts(client: HttpClient, token: String): List<PostDto> =
         client.get("/api/v1/posts?stage=DRAFT") { bearerAuth(token) }.body()
+
+    @Test
+    fun `a picture picked from a feed keeps what its post says`() = test { client, token ->
+        val draft = client.share(
+            token, "picked", link = "https://lemmy.example/post/1", picture = png(40, 30, 0x336699),
+            origin = "LEMMY", fields = """{"title":"A joke","community":"memes","alt":"A cat","secret":"no"}""",
+        ).body<IngestResult>().post!!
+
+        assertEquals("LEMMY", draft.origin)
+        assertEquals("https://lemmy.example/post/1", draft.sourceUrl)
+        assertEquals(mapOf("title" to "A joke", "community" to "memes", "alt" to "A cat"), draft.sourceFields)
+        assertEquals("A cat", draft.media.single().altText)
+    }
+
+    @Test
+    fun `a picked picture never completes a draft that waits for one`() = test { client, token ->
+        val waiting = client.share(token, "link", link = "https://instagram.example/p/1").body<IngestResult>().post!!
+        val picked = client.share(token, "picked", link = "https://lemmy.example/post/1", picture = png(40, 30, 0x336699), origin = "LEMMY", fields = "broken").body<IngestResult>()
+
+        assertTrue(waiting.id != picked.post!!.id)
+        assertEquals("LEMMY", picked.post!!.origin)
+        assertEquals(emptyMap<String, String>(), picked.post!!.sourceFields)
+    }
 }

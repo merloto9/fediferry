@@ -19,6 +19,8 @@
  */
 package app.fediferry.module.youtube
 
+import app.fediferry.feed.FeedException
+import app.fediferry.feed.FeedException.Reason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -39,7 +41,7 @@ class YouTubeSourceClient(private val http: OkHttpClient) {
     suspend fun posts(handle: String): Result<List<SourcePost>> = withContext(Dispatchers.IO) {
         runCatching {
             val normalised = normaliseHandle(handle)
-                ?: error("That does not look like a YouTube channel")
+                ?: throw FeedException(Reason.NOT_FOUND, "That does not look like a YouTube channel")
 
             val request = Request.Builder()
                 .url("https://www.youtube.com/@$normalised/posts")
@@ -54,19 +56,19 @@ class YouTubeSourceClient(private val http: OkHttpClient) {
 
             val html = http.newCall(request).execute().use { response ->
                 when {
-                    response.code == 404 -> error("No channel called @$normalised")
-                    !response.isSuccessful -> error("YouTube returned ${response.code}")
+                    response.code == 404 -> throw FeedException(Reason.NOT_FOUND, "No channel called @$normalised")
+                    !response.isSuccessful -> throw FeedException(Reason.REFUSED, "YouTube returned ${response.code}")
                     else -> response.body.string()
                 }
             }
 
             val blob = YouTubePostParser.extractInitialData(html)
-                ?: error("YouTube served a page this app cannot read")
+                ?: throw FeedException(Reason.UNREADABLE, "YouTube served a page this app cannot read")
 
             val posts = YouTubePostParser.parse(blob)
             // An empty list is ambiguous on its own, so say which it is.
             if (posts.isEmpty() && !blob.contains("backstagePostRenderer")) {
-                error("@$normalised has no community posts, or they are not public")
+                throw FeedException(Reason.NO_POSTS, "@$normalised has no community posts, or they are not public")
             }
             posts
         }

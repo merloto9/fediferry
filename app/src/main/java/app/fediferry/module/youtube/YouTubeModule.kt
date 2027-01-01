@@ -40,4 +40,6 @@ object YouTubeModule : SourceModule {
 
     /** Reached from the Sources space, never from a shared link. */
     override fun resolver(http: OkHttpClient): LinkResolver? = null
+
+    override fun feed(http: OkHttpClient) = YouTubeFeed(http)
 }

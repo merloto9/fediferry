@@ -126,10 +126,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val trim = ServiceLocator.settings(context).current().autoCrop
                 // A share link some services only redirect for a phone is followed here, and
                 // goes up as the post's own address; in the text too, so it is not kept as words.
-                val link = share.link?.let { shared -> ServiceLocator.linkResolvers().firstOrNull { it.handles(shared) }?.expandShareLink(shared) }
+                val link = share.link?.takeIf { share.origin == null }?.let { shared -> ServiceLocator.linkResolvers().firstOrNull { it.handles(shared) }?.expandShareLink(shared) }
                     ?.also { DebugLog.d(LOG, "Followed a share link before uploading") }
                 val text = if (link != null && share.link != null) share.text?.replace(share.link, link) else share.text
-                val result = client.ingest(share.id, share.mode, link ?: share.link, text, file, share.mime, share.capturedAt, autoCrop = trim)
+                val result = client.ingest(share.id, share.mode, link ?: share.link, text, file, share.mime, share.capturedAt,
+                    // Only a screenshot is trimmed; a picked picture arrives as it is meant.
+                    autoCrop = trim && share.origin == null, origin = share.origin, fields = share.fields)
                 if (share.mode != IngestModes.POST_NOW || result.post == null) pending.remove(share)
                 DebugLog.d(LOG, "Uploaded a share")
                 result.post?.id

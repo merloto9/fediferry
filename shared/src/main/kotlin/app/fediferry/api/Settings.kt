@@ -45,12 +45,20 @@ object SettingsKinds {
     const val AI_MODEL = "ai_model"
     const val CLEANUP_PROFILE = "cleanup_profile"
     const val CLEANUP_RULE = "cleanup_rule"
+    /** A followed YouTube channel; every other platform is a [FEED]. */
     const val SOURCE = "source"
+
+    /**
+     * A followed feed of any platform but YouTube. Apart from [SOURCE] because
+     * 0.26 and older cannot read another platform there: one would stop them
+     * from syncing their channels and from joining the project.
+     */
+    const val FEED = "feed"
 
     /** A project-wide switch, one [ProjectOption] per entry; ids in [ProjectOptions]. */
     const val OPTION = "option"
 
-    val ALL = setOf(TEMPLATE, PLACEHOLDER_KEY, HASHTAG, HASHTAG_USAGE, AI_MODEL, CLEANUP_PROFILE, CLEANUP_RULE, SOURCE, OPTION)
+    val ALL = setOf(TEMPLATE, PLACEHOLDER_KEY, HASHTAG, HASHTAG_USAGE, AI_MODEL, CLEANUP_PROFILE, CLEANUP_RULE, SOURCE, FEED, OPTION)
 
     /** The change-feed type for a kind, e.g. `settings.template`. */
     fun changeType(kind: String) = "settings.$kind"

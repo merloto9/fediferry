@@ -38,7 +38,6 @@ import app.fediferry.channels.ChannelSettingsScreen
 import app.fediferry.ui.settings.SettingsPage
 import app.fediferry.ui.settings.SettingsPageScreen
 import app.fediferry.ui.settings.SettingsScreen
-import app.fediferry.ui.sources.ChannelScreen
 import app.fediferry.ui.sources.SourcesScreen
 import androidx.navigation.NavController
 
@@ -51,14 +50,12 @@ object Routes {
     const val SCHEDULES = "schedules"
     const val SOURCES = "sources"
     const val ANALYZE = "analyze"
-    const val CHANNEL = "channel/{sourceId}"
     const val SETTINGS = "settings"
     const val SETTINGS_PAGE = "settings/{page}"
     const val CHANNEL_SETTINGS = "settings/channel/{channelId}"
 
     fun draft(postId: String) = "draft/$postId"
     fun reviewPost(postId: String) = "review/$postId"
-    fun channel(sourceId: String) = "channel/$sourceId"
     fun settingsPage(page: SettingsPage) = "settings/${page.route}"
     /** A channel id may hold a slash ("instance/acct"), so it travels encoded. */
     fun channelSettings(channelId: String) = "settings/channel/${Uri.encode(channelId)}"
@@ -129,7 +126,7 @@ fun FediFerryNavHost(
         }
         composable(Routes.SOURCES) {
             SourcesScreen(
-                onOpenChannel = { navController.navigate(Routes.channel(it)) },
+                onPicked = { navController.navigate(Routes.draft(it)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onSwitchSpace = { navController.switchSpace(it) },
             )
@@ -139,16 +136,6 @@ fun FediFerryNavHost(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenChannelSettings = { navController.navigate(Routes.channelSettings(it)) },
                 onSwitchSpace = { navController.switchSpace(it) },
-            )
-        }
-        composable(
-            route = Routes.CHANNEL,
-            arguments = listOf(navArgument("sourceId") { type = NavType.StringType }),
-        ) { entry ->
-            ChannelScreen(
-                sourceId = entry.arguments?.getString("sourceId").orEmpty(),
-                onBack = { navController.popBackStack() },
-                onPicked = { postId -> navController.navigate(Routes.draft(postId)) },
             )
         }
         composable(Routes.SETTINGS) {

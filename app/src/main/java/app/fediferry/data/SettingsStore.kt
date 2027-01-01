@@ -69,6 +69,8 @@ data class Settings(
      * source's tags would otherwise pile up in it.
      */
     val rememberSentHashtags: Boolean = false,
+    /** Whether Sources shows its posts as small tiles instead of one below the other. */
+    val sourcesAsGrid: Boolean = false,
     /**
      * Whether the offer to clean the links of older inbox posts has been
      * answered. Settings can set it back, which asks again.
@@ -120,6 +122,7 @@ class SettingsStore(private val context: Context) {
         val lastCleanupProfile = stringPreferencesKey("last_cleanup_profile")
         val debugLogging = booleanPreferencesKey("debug_logging")
         val rememberSentHashtags = booleanPreferencesKey("remember_sent_hashtags")
+        val sourcesAsGrid = booleanPreferencesKey("sources_as_grid")
         val oldLinkCleanupOffered = booleanPreferencesKey("old_link_cleanup_offered")
         val themeMode = stringPreferencesKey("theme_mode")
         val colorSource = stringPreferencesKey("color_source")
@@ -146,6 +149,7 @@ class SettingsStore(private val context: Context) {
             lastCleanupProfileId = p[Keys.lastCleanupProfile].orEmpty(),
             debugLogging = p[Keys.debugLogging] ?: false,
             rememberSentHashtags = p[Keys.rememberSentHashtags] ?: false,
+            sourcesAsGrid = p[Keys.sourcesAsGrid] ?: false,
             oldLinkCleanupOffered = p[Keys.oldLinkCleanupOffered] ?: false,
             themeMode = enumOr(p[Keys.themeMode], ThemeMode.SYSTEM),
             colorSource = enumOr(p[Keys.colorSource], ColorSource.APP),
@@ -185,6 +189,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setAutoCrop(enabled: Boolean) = edit { it[Keys.autoCrop] = enabled }
     suspend fun setDebugLogging(enabled: Boolean) = edit { it[Keys.debugLogging] = enabled }
     suspend fun setRememberSentHashtags(enabled: Boolean) = edit { it[Keys.rememberSentHashtags] = enabled }
+    suspend fun setSourcesAsGrid(v: Boolean) = edit { it[Keys.sourcesAsGrid] = v }
     suspend fun setOldLinkCleanupOffered(v: Boolean) = edit { it[Keys.oldLinkCleanupOffered] = v }
     suspend fun setThemeMode(v: ThemeMode) = edit { it[Keys.themeMode] = v.name }
     suspend fun setColorSource(v: ColorSource) = edit { it[Keys.colorSource] = v.name }

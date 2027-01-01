@@ -130,6 +130,9 @@ class ServerClient(
         mime: String?,
         capturedAt: Long,
         autoCrop: Boolean = false,
+        /** For a picture picked from a feed: its ContentSource name and what the post says. Older servers ignore both. */
+        origin: String? = null,
+        fields: Map<String, String> = emptyMap(),
     ): IngestResult {
         val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             addFormDataPart("mode", mode)
@@ -138,6 +141,10 @@ class ServerClient(
             addFormDataPart("capturedAt", capturedAt.toString())
             link?.let { addFormDataPart("link", it) }
             text?.let { addFormDataPart("text", it) }
+            origin?.let {
+                addFormDataPart("origin", it)
+                addFormDataPart("fields", json.encodeToString(fields))
+            }
             if (file != null) {
                 val type = (mime ?: "application/octet-stream").toMediaTypeOrNull()
                 addFormDataPart("file", "share", file.toRequestBody(type))

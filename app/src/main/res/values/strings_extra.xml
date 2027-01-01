@@ -51,6 +51,13 @@
     <string name="extra_module_reddit_summary">Fetches a shared post\'s picture, a gallery\'s first picture, a GIF as video, or a video with its sound.</string>
     <string name="extra_field_reddit_title">The post\'s title.</string>
     <string name="extra_field_reddit_subreddit">The subreddit it was posted in, without the r/.</string>
+    <string name="extra_module_lemmy_summary">Follows communities in the Sources space; picking a post\'s picture opens it in the editor.</string>
+    <string name="extra_module_lemmy_recognises">Communities added in Sources — not shared links</string>
+    <string name="extra_field_lemmy_title">The post\'s title.</string>
+    <string name="extra_field_lemmy_text">The text below the picture, if there is any.</string>
+    <string name="extra_field_lemmy_community">The community\'s name, without its server.</string>
+    <string name="extra_field_lemmy_author">Who posted it, as name@server.</string>
+    <string name="extra_field_lemmy_alt">The author\'s description of the picture.</string>
     <string name="extra_module_youtube_summary">Follows channels in the Sources space; picking a community post\'s picture opens it in the editor.</string>
     <string name="extra_module_youtube_recognises">Channels added in Sources — not shared links</string>
     <string name="extra_field_youtube_text">The community post\'s text.</string>

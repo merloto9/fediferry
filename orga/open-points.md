@@ -19,5 +19,7 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
 ## Ideas
 
 - **Video**, e.g. a shared screen recording. See SPEC.md, *Open questions*.
+- **More feeds in Sources**: Mastodon hashtags, 9GAG, PieFed communities
+  (PieFed does not answer Lemmy's API), and videos from Lemmy.
 - **More platforms**, such as Pixelfed. Channels already detect the platform,
   but only Mastodon can be connected.

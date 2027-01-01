@@ -21,6 +21,7 @@ package app.fediferry.server
 
 import app.fediferry.api.IngestResult
 import app.fediferry.api.PostStages
+import app.fediferry.data.model.ContentSource
 import app.fediferry.link.CleanedLink
 import app.fediferry.link.LinkResolver
 import app.fediferry.link.MediaFetcher
@@ -71,6 +72,7 @@ class Intake(
         upload: Upload?,
         capturedAt: Long?,
         autoCrop: Boolean = false,
+        picked: Picked? = null,
     ): IngestResult {
         db.ingestRecordQueries.byShare(projectId, clientShareId).executeAsOneOrNull()?.let { postId ->
             return IngestResult(runCatching { posts.get(projectId, postId) }.getOrNull(), replayed = true)
@@ -83,9 +85,10 @@ class Intake(
         // The link: cleaned of whoever shared it where its service puts that in.
         var url = sharedLink
         var mayIdentify = false
-        var fields = emptyMap<String, String>()
+        var fields = picked?.fields.orEmpty()
         var resolved = false
-        val resolver = sharedLink?.let { l -> resolvers.firstOrNull { it.handles(l) } }
+        // A picture picked from a feed came with all there is to know; its link is the post's own.
+        val resolver = sharedLink?.takeIf { picked == null }?.let { l -> resolvers.firstOrNull { it.handles(l) } }
         if (resolver != null && sharedLink != null) {
             if (resolver.cleansLinks) {
                 when (val cleaned = runCatching { resolver.cleanLink(sharedLink) }.getOrElse { CleanedLink.MayIdentify(it.message ?: "") }) {
@@ -105,20 +108,20 @@ class Intake(
                 }.onFailure { log.info("${resolver.serviceName} could not resolve a link: ${reason(it)}") }
             }
         }
-        val source = Posts.Source(url, resolver?.source?.name, fields, mayIdentify)
+        val source = Posts.Source(url, (picked?.source ?: resolver?.source)?.name, fields, mayIdentify)
         // The link took a while: a post that had the same picture may have gone
         // out meanwhile and taken the file with it. Stored again, it is back.
         val picture = if (upload != null && resolver != null) media.store(projectId, upload.bytes, upload.mime) else asset
         // Only a screenshot is trimmed and cleaned; a picture fetched from a link arrives as it is meant.
         var readied: Media_asset? = null
         suspend fun edited(p: Media_asset): Media_asset =
-            if (upload == null || resolved) p
+            if (upload == null || resolved || picked != null) p
             else readied ?: runCatching { prepare(projectId, p, autoCrop) }
                 .onFailure { log.info("Readying a screenshot failed: {}", it.javaClass.simpleName) }
                 .getOrDefault(p).also { readied = it }
 
         // Pairing: one half of a link-and-screenshot pair completes the other's draft.
-        if (deviceId != null && !resolved) {
+        if (deviceId != null && !resolved && picked == null) {
             val since = now - PAIRING_WINDOW_MS
             if (picture != null && url == null) {
                 db.postQueries.waitingForPicture(projectId, deviceId, since).executeAsOneOrNull()?.let { draft ->
@@ -151,6 +154,9 @@ class Intake(
         val draft = posts.createDraft(projectId, deviceId, clientShareId, source, picture?.let { edited(it) }, fields["alt"], ownText, capturedAt ?: now)
         return IngestResult(draft, resolved = resolved)
     }
+
+    /** Where a picture was picked in the phone's Sources space, and what its post says. */
+    class Picked(val source: ContentSource, val fields: Map<String, String>)
 
     companion object {
         /** A link and its screenshot shared within this long of each other become one draft. */

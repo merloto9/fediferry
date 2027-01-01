@@ -10,6 +10,37 @@ Obtainium installs.
 
 ## [Unreleased]
 
+App and server work in any combination. An older server drops what a picked
+post says (title, channel, …) and does not pass Lemmy communities on to the
+project's other phones. Update the server and every phone before unticking
+Lemmy under *Fill placeholders from*: 0.26 and older cannot read that channel's
+settings afterwards.
+
+### Added
+
+- **Lemmy communities in Sources.** Add one as `memes@lemmy.world` or by its
+  link, no account needed. Its title, text, community, author and picture
+  description are there for your placeholders; the description becomes the
+  alt text. Posts marked as sensitive are covered until you ask.
+
+- **Subreddits in Sources.** Add one as `r/memes`; it opens in a browser tab,
+  as Reddit no longer lets apps read its posts. Open a post there and tap the
+  button at the top to make a draft of it, or keep it from the menu and read
+  on. Signing in, if Reddit asks, stays between you and Reddit.
+
+### Changed
+
+- **Sources is one feed to scroll.** Everything you follow is mixed together,
+  or shown one source at a time, and reads on as you scroll. Show posts large
+  or as tiles, and order them by popular, newest or best of the week where the
+  platform can. A source that fails is named and the others go on.
+
+### Fixed
+
+- With a server connected, a picture picked in Sources keeps its post's text
+  and channel name, so `{caption}` fills again, and it is no longer trimmed
+  like a screenshot.
+
 ## [0.26.0] — 2026-12-31
 
 App and server work in any combination; an older server reads only the last

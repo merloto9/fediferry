@@ -19,6 +19,12 @@
  */
 package app.fediferry.data.model
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+
 /**
  * The stable id of a source module — what items and templates store — and the
  * service's name, which is a product name and the same in every language.
@@ -32,6 +38,7 @@ enum class ContentSource(
     val fieldNames: List<String>,
 ) {
     NINEGAG("9GAG", listOf("title", "description", "hashtags", "section", "author", "alt")),
+    LEMMY("Lemmy", listOf("title", "text", "community", "author", "alt")),
     PINTEREST("Pinterest", listOf("title", "description")),
     REDDIT("Reddit", listOf("title", "subreddit")),
     YOUTUBE("YouTube", listOf("text", "channel")),
@@ -40,4 +47,18 @@ enum class ContentSource(
     companion object {
         fun fromName(name: String?): ContentSource? = entries.firstOrNull { it.name == name }
     }
+}
+
+/**
+ * A set of sources as their names. One this version does not know — set by a
+ * newer phone or server — is left out instead of making the rest unreadable.
+ */
+object KnownSources : KSerializer<Set<ContentSource>> {
+    private val names = ListSerializer(String.serializer())
+    override val descriptor = names.descriptor
+
+    override fun serialize(encoder: Encoder, value: Set<ContentSource>) = names.serialize(encoder, value.map { it.name })
+
+    override fun deserialize(decoder: Decoder): Set<ContentSource> =
+        names.deserialize(decoder).mapNotNull(ContentSource::fromName).toSet()
 }

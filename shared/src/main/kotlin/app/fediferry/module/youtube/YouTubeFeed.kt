@@ -1,0 +1,54 @@
+/*
+ * FediFerry — share a meme screenshot straight to Mastodon.
+ * Copyright (C) 2026 Jasper Ramthun
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package app.fediferry.module.youtube
+
+import app.fediferry.data.model.ContentSource
+import app.fediferry.feed.FeedImage
+import app.fediferry.feed.FeedPage
+import app.fediferry.feed.FeedPost
+import app.fediferry.feed.FeedSort
+import app.fediferry.feed.SourceFeed
+import app.fediferry.link.fieldsOf
+import okhttp3.OkHttpClient
+
+/** A channel's community posts as a feed: the newest ones only, which is all the page holds. */
+class YouTubeFeed(http: OkHttpClient) : SourceFeed {
+
+    private val client = YouTubeSourceClient(http)
+
+    override val source = ContentSource.YOUTUBE
+
+    override fun handleOf(input: String): String? = client.normaliseHandle(input)
+
+    override suspend fun find(handle: String): Result<String> =
+        client.posts(handle).map { posts -> posts.firstNotNullOfOrNull { it.author } ?: "@$handle" }
+
+    override suspend fun page(handle: String, sort: FeedSort, cursor: String?): Result<FeedPage> =
+        client.posts(handle).map { posts -> FeedPage(posts.map(::postOf), next = null) }
+
+    private fun postOf(post: SourcePost) = FeedPost(
+        permalink = post.permalink,
+        text = post.text,
+        author = post.author,
+        images = post.imageUrls.map { FeedImage(it) },
+        fields = fieldsOf("text" to post.text, "channel" to post.author),
+        publishedText = post.publishedText,
+    )
+}

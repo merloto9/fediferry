@@ -296,12 +296,23 @@ posts by default, and on the picker's Source page for one post.
 
 ### Sources
 
-Beside the Inbox is a **Sources** space. Add a YouTube channel by handle or URL,
-browse its community posts, and tap a picture to go straight to the editor — the
-same one a share or a screenshot reaches. The post's text fills `{caption}`, the
-channel's name is available to map, and its link fills `{link}`.
+The **Sources** space shows what you follow as one feed: everything mixed, or
+one source at a time, large or as tiles. *To draft* opens a post's picture in
+the editor, the same one a share or a screenshot reaches. Its link fills
+`{link}`, and what the post says fills your placeholders.
 
-Only the subscription is stored; posts are fetched fresh each time. YouTube has
+- **Lemmy**: add a community as `memes@lemmy.world` or by its link. It is read
+  from its own server, without an account. The title fills `{caption}`; text,
+  community, author and picture description are available to map.
+- **YouTube**: add a channel by handle or URL for its community posts. The
+  text fills `{caption}`, and the channel's name is available to map.
+
+- **Reddit**: add a subreddit as `r/memes`. It opens in a browser tab; on a
+  post's page, the button at the top makes a draft of it, and the menu keeps it
+  without leaving. From there it is the same as sharing the post's link.
+
+Only the subscriptions are stored; posts are fetched fresh each time, and only
+those with a picture are shown. YouTube has
 no API for community posts, so this reads the channel page's embedded data — the
 most fragile part of the app, and the part most likely to need attention if
 YouTube changes its pages.

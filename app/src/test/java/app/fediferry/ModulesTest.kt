@@ -21,6 +21,7 @@ package app.fediferry
 
 import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.PlaceholderKey
+import app.fediferry.data.model.SourceKind
 import app.fediferry.module.Modules
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -68,7 +69,7 @@ class ModulesTest {
         val seed = PlaceholderKey.seed().mappings
 
         assertEquals(
-            mapOf("NINEGAG" to "{title}", "REDDIT" to "{title}", "YOUTUBE" to "{text}"),
+            mapOf("NINEGAG" to "{title}", "LEMMY" to "{title}", "REDDIT" to "{title}", "YOUTUBE" to "{text}"),
             seed,
         )
     }
@@ -76,5 +77,31 @@ class ModulesTest {
     @Test
     fun `tags starts with no source adding hashtags`() {
         assertEquals(emptyMap<String, String>(), PlaceholderKey.tagsSeed().mappings)
+    }
+
+    @Test
+    fun `everything that can be followed has either a feed or pages, and the other way round`() {
+        val feeds = Modules.feeds(OkHttpClient()).map { it.source } + Modules.pages().map { it.source }
+
+        assertEquals(SourceKind.entries.map { it.source }.toSet(), feeds.toSet())
+        assertEquals(feeds.size, feeds.toSet().size)
+    }
+
+    @Test
+    fun `what is typed belongs to one platform at most`() {
+        val feeds = Modules.feeds(OkHttpClient())
+        mapOf(
+            "@heuteshow" to ContentSource.YOUTUBE,
+            "heuteshow" to ContentSource.YOUTUBE,
+            "https://www.youtube.com/@heuteshow" to ContentSource.YOUTUBE,
+            "memes@lemmy.world" to ContentSource.LEMMY,
+            "!memes@lemmy.world" to ContentSource.LEMMY,
+            "https://feddit.org/c/ich_iel" to ContentSource.LEMMY,
+            "https://www.reddit.com/r/memes" to ContentSource.REDDIT,
+            "r/memes" to ContentSource.REDDIT,
+            "https://example.com/" to null,
+        ).forEach { (typed, source) ->
+            assertEquals(typed, listOfNotNull(source), feeds.filter { it.handleOf(typed) != null }.map { it.source } + Modules.pages().filter { it.handleOf(typed) != null }.map { it.source })
+        }
     }
 }

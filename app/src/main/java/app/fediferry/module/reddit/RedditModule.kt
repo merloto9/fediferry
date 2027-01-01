@@ -37,5 +37,7 @@ object RedditModule : SourceModule {
     )
     override val defaultRecipes = mapOf("caption" to "{title}")
 
+    override val pages = RedditPages
+
     override fun resolver(http: OkHttpClient) = RedditResolver(http, BuildConfig.VERSION_NAME)
 }

@@ -134,7 +134,7 @@ fun PostTile(
 
 /** A sign on a picture, on a ground of its own so any picture leaves it readable. */
 @Composable
-private fun Badge(icon: ImageVector) {
+internal fun Badge(icon: ImageVector) {
     Icon(
         icon,
         contentDescription = null,

@@ -33,6 +33,7 @@ import app.fediferry.data.model.Hashtags
 import app.fediferry.data.model.Item
 import app.fediferry.data.model.Status
 import app.fediferry.data.model.Template
+import app.fediferry.feed.FeedImage
 import app.fediferry.link.CleanedLink
 import app.fediferry.link.LinkResolver
 import app.fediferry.log.DebugLog
@@ -246,22 +247,23 @@ class ItemRepository(
      * Turns a picture picked in the Sources space into an item, so it lands in
      * the same editor as a share or a screenshot.
      *
-     * The post's text and channel become its YouTube fields, for the user's
+     * What the post says becomes the item's fields, for the user's
      * placeholders to map, and its permalink feeds `{link}`. An identical picture already
      * waiting as a draft is reused rather than duplicated, the same rule a
      * repeated share follows.
      */
     suspend fun ingestFromSource(
-        imageUrl: String,
+        source: ContentSource,
+        image: FeedImage,
         permalink: String,
         fields: Map<String, String>,
         templateId: String? = null,
         status: Status = Status.DRAFT,
     ): Result<Item> = runCatching {
         val template = resolveTemplate(templateId)
-        val inputs = TemplateEngine.Inputs(link = permalink, source = ContentSource.YOUTUBE, fields = fields)
-        val bytes = fetcher.fetch(imageUrl).getOrThrow()
-        val stored = media.store(bytes, mimeOf(imageUrl)).getOrThrow()
+        val inputs = TemplateEngine.Inputs(link = permalink, source = source, fields = fields)
+        val bytes = fetcher.fetch(image.url).getOrThrow()
+        val stored = media.store(bytes, image.type).getOrThrow()
 
         items.draftByMediaHash(stored.sha256)?.let { return@runCatching it }
 
@@ -274,7 +276,8 @@ class ItemRepository(
             bodyText = render(template, inputs),
             hashtags = hashtagsFor(template, inputs),
             addSourceHashtags = template.addSourceHashtags,
-            origin = ContentSource.YOUTUBE,
+            origin = source,
+            altText = fields["alt"],
             sourceFields = fields,
             contentWarning = template.contentWarning,
             visibility = template.visibility,
@@ -284,14 +287,6 @@ class ItemRepository(
         )
         items.upsert(item)
         item
-    }
-
-    /** YouTube serves WebP from its image CDN whatever the extension suggests. */
-    private fun mimeOf(url: String): String = when {
-        url.contains(".png", ignoreCase = true) -> "image/png"
-        url.contains(".gif", ignoreCase = true) -> "image/gif"
-        url.contains("webp", ignoreCase = true) -> "image/webp"
-        else -> "image/jpeg"
     }
 
     /**

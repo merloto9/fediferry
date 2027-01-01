@@ -33,11 +33,13 @@ import app.fediferry.data.AiModels
 import app.fediferry.data.db.AppDatabase
 import app.fediferry.data.model.AiModel
 import app.fediferry.data.model.CleanupProfile
+import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.Hashtag
 import app.fediferry.data.model.HashtagUsage
 import app.fediferry.data.model.PlaceholderKey
 import app.fediferry.data.model.ProfileRule
 import app.fediferry.data.model.Source
+import app.fediferry.data.model.SourceKind
 import app.fediferry.data.model.Template
 import app.fediferry.di.ServiceLocator
 import app.fediferry.log.DebugLog
@@ -117,7 +119,11 @@ class ProjectSync(
         ),
         Kind(
             SettingsKinds.PLACEHOLDER_KEY, setOf("placeholder_keys"), PlaceholderKey.serializer(), { db.placeholderKeys().all() }, { it.id }, { db.placeholderKeys().upsert(it) }, { db.placeholderKeys().delete(it) },
-            seeds = { listOf(PlaceholderKey.seed(), PlaceholderKey.tagsSeed()) },
+            seeds = {
+                val caption = PlaceholderKey.seed()
+                // Installs from before Lemmy have no recipe for it until a community is added.
+                listOf(caption, caption.copy(mappings = caption.mappings - ContentSource.LEMMY.name), PlaceholderKey.tagsSeed())
+            },
             describe = { "{${it.name}}" to it.mappings.entries.joinToString(" · ") { (k, v) -> "$k: $v" }.take(80) },
         ),
         Kind(
@@ -146,7 +152,11 @@ class ProjectSync(
             describe = { it.treatment.name to "${it.left}, ${it.top} – ${it.right}, ${it.bottom}" + if (it.enabled) "" else " (off)" },
         ),
         Kind(
-            SettingsKinds.SOURCE, setOf("sources"), Source.serializer(), { db.sources().all() }, { it.id }, { db.sources().upsert(it) }, { db.sources().delete(it) },
+            SettingsKinds.SOURCE, setOf("sources"), Source.serializer(), { db.sources().all().filter { it.kind == SourceKind.YOUTUBE } }, { it.id }, { db.sources().upsert(it) }, { db.sources().delete(it) },
+            describe = { it.displayName to it.handle },
+        ),
+        Kind(
+            SettingsKinds.FEED, setOf("sources"), Source.serializer(), { db.sources().all().filter { it.kind != SourceKind.YOUTUBE } }, { it.id }, { db.sources().upsert(it) }, { db.sources().delete(it) },
             describe = { it.displayName to it.handle },
         ),
         // Kept in the phone's settings, not in Room: no table tells the sync of a
@@ -181,10 +191,11 @@ class ProjectSync(
     /**
      * The server's entries of [kind], or null when the server is too old to
      * know the kind; that kind then stays on the phone until it is updated.
+     * An entry a newer phone wrote in a way this one cannot read is left out.
      */
     private suspend fun remoteOf(kind: Kind<*>, client: ServerClient): List<SettingsEntryDto>? =
         try {
-            client.settings(kind.name)
+            client.settings(kind.name).filter { entry -> runCatching { kind.decode(entry.data) }.isSuccess }
         } catch (e: ServerException) {
             if (e.status == 404 && e.code == "settings.unknown_kind") null else throw e
         }
@@ -271,8 +282,8 @@ class ProjectSync(
     private suspend fun <T> previewKind(kind: Kind<T>, client: ServerClient, into: SettingsPreview) {
         val remote = (remoteOf(kind, client) ?: return).associate { it.id to kind.decode(it.data) }
         val local = kind.load().associateBy(kind.id)
-        val seeds = kind.seeds().associate { kind.id(it) to digest(kind.encode(it)) }
-        if (local.any { (id, value) -> seeds[id] != digest(kind.encode(value)) }) into.phoneHasOwn = true
+        val seeds = kind.seeds().map { kind.id(it) to digest(kind.encode(it)) }.toSet()
+        if (local.any { (id, value) -> (id to digest(kind.encode(value))) !in seeds }) into.phoneHasOwn = true
         (local.keys - remote.keys).takeIf { it.isNotEmpty() }?.let { into.fromPhone[kind.name] = it.size }
         (remote.keys - local.keys).takeIf { it.isNotEmpty() }?.let { into.fromServer[kind.name] = it.size }
         for (id in local.keys.intersect(remote.keys)) {

@@ -77,6 +77,27 @@ error page names the real address. Galleries show previews only; the original
 shares their media id and is used once a HEAD request confirms it. Videos use
 the packaged mp4, because the bare `v.redd.it` stream has no sound.
 
+### Browsing a source
+
+A module whose platform can be browsed implements `SourceFeed`: recognise what
+the user typed, check it is there, and hand out a page of posts. Everything
+comes back as a `FeedPost` with its pictures, its permalink and the raw fields
+its `ContentSource` declares. The Sources space knows nothing else of a
+platform. `FeedReader` mixes the followed feeds by turns, because their own
+orders do not compare, and one that fails never stops the others.
+
+`LemmyFeed` asks the community's home server, over its public API and without
+an account. Reddit has no such feed: it ended RSS in November 2026, refuses
+anonymous JSON and is closing its API, so a subreddit opens in a Custom Tab (`SourcePages`).
+Its button hands `BrowserPickActivity` the address in view, and a post's goes on
+as an ordinary share. The embed page is not turned into a feed.
+
+Followed feeds sync between a project's phones as the settings kind `feed`;
+YouTube channels stay under `source`, which 0.26 and older read and where they
+would fail on any other platform.
+
+### When a link is resolved
+
 Resolution runs after the item is persisted, never before — the store is still
 written first — and every failure is a no-op that leaves the item with its link.
 No resolver for the host, the service declining, the download failing: all of

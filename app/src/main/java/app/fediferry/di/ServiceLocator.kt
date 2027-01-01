@@ -56,7 +56,7 @@ import app.fediferry.media.cleanup.ImageEditProvider
 import app.fediferry.media.cleanup.MaskPolarity
 import app.fediferry.media.cleanup.NoImageEditProvider
 import app.fediferry.module.Modules
-import app.fediferry.module.youtube.YouTubeSourceClient
+import app.fediferry.feed.SourceFeed
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +82,7 @@ object ServiceLocator {
     @Volatile private var settingsStore: SettingsStore? = null
     @Volatile private var authManager: AuthManager? = null
     @Volatile private var resolverHttp: OkHttpClient? = null
-    @Volatile private var youtubeClient: YouTubeSourceClient? = null
+    @Volatile private var sourceFeeds: List<SourceFeed>? = null
 
     /**
      * For work that must finish even though the screen that started it is gone.
@@ -132,15 +132,15 @@ object ServiceLocator {
             .also { http = it }
     }
 
+    /** The platforms whose posts can be browsed in the Sources space. */
+    fun feeds(): List<SourceFeed> = sourceFeeds ?: synchronized(this) {
+        sourceFeeds ?: Modules.feeds(linkHttp()).also { sourceFeeds = it }
+    }
+
     /**
      * Services whose links can be turned back into media. Order matters only in
      * that the first match wins; no two resolvers claim the same host.
      */
-    /** Reads followed channels' community posts. */
-    fun youtube(): YouTubeSourceClient = youtubeClient ?: synchronized(this) {
-        youtubeClient ?: YouTubeSourceClient(http()).also { youtubeClient = it }
-    }
-
     fun linkResolvers(): List<LinkResolver> =
         Modules.resolvers(linkHttp())
 

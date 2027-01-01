@@ -59,7 +59,7 @@ data class Template(
      * come out empty. Stored as the excluded ones so a source added later is on
      * for every template from the start.
      */
-    @ColumnInfo(defaultValue = "") val excludedSources: Set<ContentSource> = emptySet(),
+    @ColumnInfo(defaultValue = "") @kotlinx.serialization.Serializable(with = KnownSources::class) val excludedSources: Set<ContentSource> = emptySet(),
     /**
      * Whether a post starts with its source's own hashtags — whatever the
      * source's `{tags}` recipe yields — ticked beside [tags]. Each post can

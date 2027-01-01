@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.SourceField
 import app.fediferry.feed.SourceFeed
+import app.fediferry.feed.SourcePages
 import app.fediferry.link.LinkResolver
 import app.fediferry.module.lemmy.LemmyModule
 import app.fediferry.module.ninegag.NineGagModule
@@ -70,6 +71,9 @@ interface SourceModule {
 
     /** Its posts to browse in the Sources space, or null when only shared links reach it. */
     fun feed(http: OkHttpClient): SourceFeed? = null
+
+    /** Its pages to open in the browser from the Sources space, for a platform without a [feed]. */
+    val pages: SourcePages? get() = null
 }
 
 /** The loaded modules, in the order Settings lists them. */
@@ -81,4 +85,6 @@ object Modules {
     fun resolvers(http: OkHttpClient): List<LinkResolver> = all.mapNotNull { it.resolver(http) }
 
     fun feeds(http: OkHttpClient): List<SourceFeed> = all.mapNotNull { it.feed(http) }
+
+    fun pages(): List<SourcePages> = all.mapNotNull { it.pages }
 }

@@ -37,16 +37,16 @@
     <string name="sources_checking_detail">Es wird geprüft, ob sich die Quelle lesen lässt und wie sie heißt.</string>
     <string name="sources_add_feed">Quelle hinzufügen</string>
     <string name="sources_empty_title">Noch keine Quellen</string>
-    <string name="sources_empty_body">Folge hier Lemmy-Communities und YouTube-Kanälen, scrolle durch ihre Bilder und mach mit einem Tipp einen Entwurf daraus.</string>
+    <string name="sources_empty_body">Folge hier Lemmy-Communities, Subreddits und YouTube-Kanälen, scrolle durch ihre Bilder und mach mit einem Tipp einen Entwurf daraus.</string>
     <string name="sources_remove">%1$s entfernen</string>
     <string name="sources_remove_title">%1$s entfernen?</string>
     <string name="sources_remove_body">Die Beiträge erscheinen hier nicht mehr. Entwürfe daraus bleiben.</string>
     <string name="sources_remove_confirm">Entfernen</string>
     <string name="sources_handle_label">Name oder Link</string>
-    <string name="sources_handle_help">Lemmy: memes@lemmy.world oder der Link der Community\nYouTube: @heuteshow oder der Link des Kanals, für seine Community-Beiträge</string>
+    <string name="sources_handle_help">Lemmy: memes@lemmy.world oder der Link der Community\nYouTube: @heuteshow oder der Link des Kanals, für seine Community-Beiträge\nReddit: r/memes, öffnet sich im Browser</string>
     <string name="sources_add">Hinzufügen</string>
     <string name="sources_cancel">Abbrechen</string>
-    <string name="sources_not_recognised">Gib eine Community wie memes@lemmy.world oder einen Kanal wie @heuteshow ein</string>
+    <string name="sources_not_recognised">Gib eine Community wie memes@lemmy.world, ein Subreddit wie r/memes oder einen Kanal wie @heuteshow ein</string>
     <string name="sources_already_here">%1$s ist schon da</string>
     <string name="sources_all">Alle</string>
     <string name="sources_sort">Reihenfolge</string>
@@ -75,6 +75,13 @@
     <string name="sources_error_refused">der Dienst hat die Anfrage abgelehnt</string>
     <string name="sources_error_unreadable">die Antwort war nicht lesbar</string>
     <string name="sources_error_network">keine Verbindung</string>
+    <string name="sources_pages_title">Reddit öffnet sich im Browser</string>
+    <string name="sources_pages_body">Reddit zeigt Beiträge nur auf den eigenen Seiten. Öffne dort einen Beitrag und tippe oben auf dieses Zeichen: Bild und Titel werden zum Entwurf. Im Menü des Browsers kannst du ihn auch nur ablegen und weiterlesen. Fragt Reddit nach einer Anmeldung, machst du das dort; FediFerry sieht davon nichts.</string>
+    <string name="sources_pages_open">%1$s öffnen</string>
+    <string name="sources_browser_edit">In FediFerry-Entwurf</string>
+    <string name="sources_browser_keep">Als Entwurf ablegen, weiterlesen</string>
+    <string name="sources_browser_no_post">Öffne erst einen einzelnen Beitrag und tippe dann noch einmal</string>
+    <string name="sources_no_browser">Kein Browser da, der das öffnen kann</string>
     <string name="sources_pick_failed">Dieses Bild ließ sich nicht verwenden: %1$s</string>
 
     <!-- Screenshot zuschneiden -->

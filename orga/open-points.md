@@ -6,9 +6,6 @@ noted in [CHANGELOG.md](../CHANGELOG.md) under *Unreleased*. Bugs go in
 
 ## Next
 
-- **Reddit in Sources.** Followed subreddits open in a Custom Tab whose button
-  hands the open post to FediFerry, like a share. No feed of our own: see
-  SPEC.md, *Browsing a source*.
 - **Confirm that a post went out.** Without a server, `PhonePublishWorker`
   only notifies when sending finally failed. Show "Posted" with a link to the
   post, or "Scheduled for …".

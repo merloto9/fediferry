@@ -307,6 +307,10 @@ the editor, the same one a share or a screenshot reaches. Its link fills
 - **YouTube**: add a channel by handle or URL for its community posts. The
   text fills `{caption}`, and the channel's name is available to map.
 
+- **Reddit**: add a subreddit as `r/memes`. It opens in a browser tab; on a
+  post's page, the button at the top makes a draft of it, and the menu keeps it
+  without leaving. From there it is the same as sharing the post's link.
+
 Only the subscriptions are stored; posts are fetched fresh each time, and only
 those with a picture are shown. YouTube has
 no API for community posts, so this reads the channel page's embedded data — the

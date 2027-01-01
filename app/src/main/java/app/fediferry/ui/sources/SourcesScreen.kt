@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -80,7 +81,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +94,7 @@ import app.fediferry.data.model.Source
 import app.fediferry.feed.FeedImage
 import app.fediferry.feed.FeedReader
 import app.fediferry.feed.FeedSort
+import app.fediferry.share.BrowserPickActivity
 import app.fediferry.ui.LoadingOverlay
 import app.fediferry.ui.LoadingScreen
 import app.fediferry.ui.ScrollUpOnChange
@@ -114,6 +118,7 @@ fun SourcesScreen(
     viewModel: SourcesViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
     SourcesContent(
         state = state,
         onPick = { entry, image -> viewModel.pick(entry, image, onPicked) },
@@ -124,6 +129,7 @@ fun SourcesScreen(
         onMore = viewModel::more,
         onAdd = { viewModel.add(it) },
         onRemove = { viewModel.remove(it) },
+        onOpenPages = { if (!BrowserPickActivity.open(context, it.url)) viewModel.noBrowser() },
         onMessageShown = viewModel::clearMessage,
         onOpenSettings = onOpenSettings,
         onSwitchSpace = onSwitchSpace,
@@ -142,6 +148,8 @@ internal fun SourcesContent(
     onMore: () -> Unit,
     onAdd: (String) -> Unit,
     onRemove: (String) -> Unit,
+    /** Opens a source read on its own pages. */
+    onOpenPages: (Source) -> Unit,
     onMessageShown: () -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchSpace: (Space) -> Unit,
@@ -219,9 +227,14 @@ internal fun SourcesContent(
                     button = stringResource(R.string.sources_add_feed), onButton = { adding = true },
                 )
                 else -> {
-                    SourceChips(sources, state.selected, onSelect)
+                    SourceChips(sources, state.selected, onSelect = { source ->
+                        onSelect(source?.id)
+                        if (source?.opensInBrowser == true) onOpenPages(source)
+                    })
                     if (selected != null) SourceLine(selected, onRemove = { removing = selected })
-                    Feed(state, sources, grid, onReload, onOpen = { opened = it }, onPick = onPick)
+                    val shown = selected?.let(::listOf) ?: sources
+                    if (shown.all { it.opensInBrowser }) PagesPanel(shown, onOpenPages)
+                    else Feed(state, sources, grid, onReload, onOpen = { opened = it }, onPick = onPick)
                 }
             }
         }
@@ -268,11 +281,16 @@ private fun SortMenu(state: SourcesState, onSort: (FeedSort) -> Unit) {
 }
 
 @Composable
-private fun SourceChips(sources: List<Source>, selected: String?, onSelect: (String?) -> Unit) {
+private fun SourceChips(sources: List<Source>, selected: String?, onSelect: (Source?) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "all") { FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.sources_all)) }) }
         items(sources, key = { it.id }) { source ->
-            FilterChip(selected = source.id == selected, onClick = { onSelect(source.id) }, label = { Text(source.displayName, maxLines = 1) })
+            FilterChip(
+                selected = source.id == selected, onClick = { onSelect(source) }, label = { Text(source.displayName, maxLines = 1) },
+                trailingIcon = if (source.opensInBrowser) {
+                    { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.sources_open_browser), modifier = Modifier.size(16.dp)) }
+                } else null,
+            )
         }
     }
 }
@@ -290,10 +308,31 @@ private fun SourceLine(source: Source, onRemove: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { runCatching { uri.openUri(source.url) } }) {
+        // One without a feed has its own button below.
+        if (!source.opensInBrowser) IconButton(onClick = { runCatching { uri.openUri(source.url) } }) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.sources_open_browser))
         }
         IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.sources_remove, source.displayName)) }
+    }
+}
+
+/** In place of a feed, for sources that open in the browser: how it goes, and the way there. */
+@Composable
+private fun PagesPanel(sources: List<Source>, onOpen: (Source) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Text(stringResource(R.string.sources_pages_title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Icon(painterResource(R.drawable.ic_to_draft), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.sources_pages_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        sources.forEach { source -> Button(onClick = { onOpen(source) }) { Text(stringResource(R.string.sources_pages_open, source.displayName)) } }
     }
 }
 

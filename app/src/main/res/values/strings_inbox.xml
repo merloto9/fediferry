@@ -37,16 +37,16 @@
     <string name="sources_checking_detail">Making sure it can be read, and learning its name.</string>
     <string name="sources_add_feed">Add a source</string>
     <string name="sources_empty_title">No sources yet</string>
-    <string name="sources_empty_body">Follow Lemmy communities and YouTube channels here, scroll through their pictures and turn one into a draft with a tap.</string>
+    <string name="sources_empty_body">Follow Lemmy communities, subreddits and YouTube channels here, scroll through their pictures and turn one into a draft with a tap.</string>
     <string name="sources_remove">Remove %1$s</string>
     <string name="sources_remove_title">Remove %1$s?</string>
     <string name="sources_remove_body">Its posts no longer show up here. Drafts made from it stay.</string>
     <string name="sources_remove_confirm">Remove</string>
     <string name="sources_handle_label">Name or link</string>
-    <string name="sources_handle_help">Lemmy: memes@lemmy.world or the community\'s link\nYouTube: @heuteshow or the channel\'s link, for its community posts</string>
+    <string name="sources_handle_help">Lemmy: memes@lemmy.world or the community\'s link\nYouTube: @heuteshow or the channel\'s link, for its community posts\nReddit: r/memes, opens in the browser</string>
     <string name="sources_add">Add</string>
     <string name="sources_cancel">Cancel</string>
-    <string name="sources_not_recognised">Enter a community like memes@lemmy.world or a channel like @heuteshow</string>
+    <string name="sources_not_recognised">Enter a community like memes@lemmy.world, a subreddit like r/memes or a channel like @heuteshow</string>
     <string name="sources_already_here">%1$s is already here</string>
     <string name="sources_all">All</string>
     <string name="sources_sort">Order</string>
@@ -75,6 +75,13 @@
     <string name="sources_error_refused">the service refused the request</string>
     <string name="sources_error_unreadable">the answer could not be read</string>
     <string name="sources_error_network">no connection</string>
+    <string name="sources_pages_title">Reddit opens in the browser</string>
+    <string name="sources_pages_body">Reddit shows its posts on its own pages only. Open a post there and tap this sign at the top: its picture and title become a draft. In the browser\'s menu you can also just keep it and read on. If Reddit asks you to sign in, you do that there; FediFerry never sees it.</string>
+    <string name="sources_pages_open">Open %1$s</string>
+    <string name="sources_browser_edit">To a FediFerry draft</string>
+    <string name="sources_browser_keep">Keep as a draft, read on</string>
+    <string name="sources_browser_no_post">Open a single post first, then tap again</string>
+    <string name="sources_no_browser">No browser to open this with</string>
     <string name="sources_pick_failed">Could not use that picture: %1$s</string>
 
     <!-- Trimming a screenshot -->

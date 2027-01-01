@@ -80,8 +80,8 @@ class ModulesTest {
     }
 
     @Test
-    fun `everything that can be followed has a feed of its own, and the other way round`() {
-        val feeds = Modules.feeds(OkHttpClient()).map { it.source }
+    fun `everything that can be followed has either a feed or pages, and the other way round`() {
+        val feeds = Modules.feeds(OkHttpClient()).map { it.source } + Modules.pages().map { it.source }
 
         assertEquals(SourceKind.entries.map { it.source }.toSet(), feeds.toSet())
         assertEquals(feeds.size, feeds.toSet().size)
@@ -97,9 +97,11 @@ class ModulesTest {
             "memes@lemmy.world" to ContentSource.LEMMY,
             "!memes@lemmy.world" to ContentSource.LEMMY,
             "https://feddit.org/c/ich_iel" to ContentSource.LEMMY,
-            "https://www.reddit.com/r/memes" to null,
+            "https://www.reddit.com/r/memes" to ContentSource.REDDIT,
+            "r/memes" to ContentSource.REDDIT,
+            "https://example.com/" to null,
         ).forEach { (typed, source) ->
-            assertEquals(typed, listOfNotNull(source), feeds.filter { it.handleOf(typed) != null }.map { it.source })
+            assertEquals(typed, listOfNotNull(source), feeds.filter { it.handleOf(typed) != null }.map { it.source } + Modules.pages().filter { it.handleOf(typed) != null }.map { it.source })
         }
     }
 }

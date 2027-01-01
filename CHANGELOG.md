@@ -23,6 +23,11 @@ settings afterwards.
   description are there for your placeholders; the description becomes the
   alt text. Posts marked as sensitive are covered until you ask.
 
+- **Subreddits in Sources.** Add one as `r/memes`; it opens in a browser tab,
+  as Reddit no longer lets apps read its posts. Open a post there and tap the
+  button at the top to make a draft of it, or keep it from the menu and read
+  on. Signing in, if Reddit asks, stays between you and Reddit.
+
 ### Changed
 
 - **Sources is one feed to scroll.** Everything you follow is mixed together,

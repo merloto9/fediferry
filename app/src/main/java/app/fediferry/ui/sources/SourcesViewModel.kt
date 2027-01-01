@@ -100,7 +100,8 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun feedOf(source: Source): SourceFeed = feeds.first { it.source == source.kind.source }
+    /** Null for a source that is read on its own pages. */
+    private fun feedOf(source: Source): SourceFeed? = feeds.firstOrNull { it.source == source.kind.source }
 
     private fun text(@StringRes id: Int, vararg args: Any?): String = getApplication<Application>().getString(id, *args)
 
@@ -124,11 +125,12 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
         reading?.cancel()
         val s = _state.value
         val shown = s.sources.orEmpty().filter { s.selected == null || it.id == s.selected }
-        val fresh = FeedReader(shown.map { FeedReader.Followed(it.id, it.handle, feedOf(it)) }, s.sort)
+            .mapNotNull { source -> feedOf(source)?.let { source to it } }
+        val fresh = FeedReader(shown.map { (source, feed) -> FeedReader.Followed(source.id, source.handle, feed) }, s.sort)
         reader = fresh
         _state.update {
             it.copy(
-                sorts = shown.flatMap { source -> feedOf(source).sorts }.distinct(),
+                sorts = shown.flatMap { (_, feed) -> feed.sorts }.distinct(),
                 posts = it.posts.takeIf { shown.isNotEmpty() }.orEmpty(),
                 loading = shown.isNotEmpty(), loadingMore = false, done = false, failed = emptyMap(),
             )
@@ -176,10 +178,14 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
      * later would leave one that never loads. Its name comes with the check.
      */
     fun add(input: String) = viewModelScope.launch {
-        val (feed, handle) = feeds.firstNotNullOfOrNull { f -> f.handleOf(input)?.let { f to it } }
+        val page = Modules.pages().firstNotNullOfOrNull { p -> p.handleOf(input)?.let { p.source to it } }
+        val (platform, handle) = page ?: feeds.firstNotNullOfOrNull { f -> f.handleOf(input)?.let { f.source to it } }
             ?: return@launch say(text(R.string.sources_not_recognised))
-        val source = Source(id = UUID.randomUUID().toString(), kind = SourceKind.of(feed.source), handle = handle, displayName = handle)
+        val source = Source(id = UUID.randomUUID().toString(), kind = SourceKind.of(platform), handle = handle, displayName = handle)
         if (dao.byHandle(source.kind.name, handle) != null) return@launch say(text(R.string.sources_already_here, source.address))
+
+        // Nothing to check where only the browser may look.
+        val feed = feedOf(source) ?: return@launch dao.upsert(source.copy(displayName = source.address, sortOrder = dao.count()))
 
         _state.update { it.copy(checking = source.address, message = null) }
         val name = feed.find(handle)
@@ -195,11 +201,11 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * A platform newer than the placeholders has no recipes on an install from
-     * before it; they start when its first feed is added. YouTube was there
-     * first, so a missing one there was taken out on purpose.
+     * before it; they start when its first feed is added. YouTube and
+     * Reddit were there first, so a missing one was taken out on purpose.
      */
     private suspend fun startRecipes(kind: SourceKind) {
-        if (kind == SourceKind.YOUTUBE || dao.all().any { it.kind == kind }) return
+        if (kind != SourceKind.LEMMY || dao.all().any { it.kind == kind }) return
         val keys = ServiceLocator.database(getApplication()).placeholderKeys()
         val recipes = Modules.of(kind.source).defaultRecipes
         keys.all().forEach { key ->
@@ -265,6 +271,8 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun say(message: String) = _state.update { it.copy(message = message) }
+
+    fun noBrowser() = say(text(R.string.sources_no_browser))
 
     fun clearMessage() = _state.update { it.copy(message = null) }
 }

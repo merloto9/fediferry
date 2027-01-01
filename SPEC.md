@@ -88,8 +88,9 @@ orders do not compare, and one that fails never stops the others.
 
 `LemmyFeed` asks the community's home server, over its public API and without
 an account. Reddit has no such feed: it ended RSS in November 2026, refuses
-anonymous JSON and is closing its API, so its posts are to be browsed in the
-browser and handed over by link. The embed page is not turned into a feed.
+anonymous JSON and is closing its API, so a subreddit opens in a Custom Tab (`SourcePages`).
+Its button hands `BrowserPickActivity` the address in view, and a post's goes on
+as an ordinary share. The embed page is not turned into a feed.
 
 Followed feeds sync between a project's phones as the settings kind `feed`;
 YouTube channels stay under `source`, which 0.26 and older read and where they

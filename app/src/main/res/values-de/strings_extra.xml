@@ -37,7 +37,7 @@
     <string name="extra_test_left_reset">%1$s übrig, wieder voll in %2$s</string>
     <string name="extra_test_left_of_reset">%1$s von %2$s übrig, wieder voll in %3$s</string>
 
-    <!-- Quellmodule (Einstellungen → Platzhalter & Quellen) -->
+    <!-- Quellmodule (Quellen verwalten) -->
     <string name="extra_module_ninegag_summary">Holt das Bild oder Video hinter einem geteilten Beitrag – animierte Beiträge als Video, nicht als Standbild.</string>
     <string name="extra_field_ninegag_title">Der Titel des Beitrags – meist der Witz selbst.</string>
     <string name="extra_field_ninegag_description">Der Text unter dem Titel. Bei den meisten Beiträgen leer.</string>

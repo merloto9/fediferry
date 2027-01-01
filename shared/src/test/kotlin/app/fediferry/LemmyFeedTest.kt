@@ -85,6 +85,18 @@ class LemmyFeedTest {
     }
 
     @Test
+    fun `words are searched in the community, page by page`() = runTest {
+        val read = feed(body = page(post(""))).search("memes@home.example", "cat tree", FeedSort.NEW, "3").getOrThrow()
+
+        val url = asked.single().url
+        assertEquals("https://home.example/api/v3/search", url.newBuilder().query(null).build().toString())
+        assertEquals(listOf("cat tree", "memes", "Posts", "New", "3"), listOf("q", "community_name", "type_", "sort", "page").map(url::queryParameter))
+        assertEquals("make it so", read.posts.single().text)
+        assertEquals("4", read.next)
+        assertNull(feed(body = page()).search("memes@home.example", "cat", FeedSort.NEW).getOrThrow().next)
+    }
+
+    @Test
     fun `a post brings its picture, its own address and its fields`() = runTest {
         val post = feed(body = page(post(""","alt_text":"Picard","body":"Engage","thumbnail_url":"https://l.example/t.png"""")))
             .page("memes@home.example", FeedSort.HOT).getOrThrow().posts.single()

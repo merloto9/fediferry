@@ -3,7 +3,7 @@
     <!-- Pages and their groups -->
     <string name="settings_title">Settings</string>
     <string name="settings_page_hashtags">Hashtags</string>
-    <string name="settings_page_placeholders">Placeholders &amp; sources</string>
+    <string name="settings_page_placeholders">Placeholders</string>
     <string name="settings_page_sharing">Sharing &amp; posting</string>
     <string name="settings_page_cleanup">Image clean-up</string>
     <string name="settings_page_alt_text">Alt text</string>
@@ -21,10 +21,6 @@
     </plurals>
     <string name="settings_summary_hashtags_remember">%1$s · new ones from sent posts join</string>
     <string name="settings_summary_no_placeholders">No placeholders</string>
-    <plurals name="settings_summary_sources">
-        <item quantity="one">%d source</item>
-        <item quantity="other">%d sources</item>
-    </plurals>
     <string name="settings_summary_undo">Undo %1$ds</string>
     <string name="settings_summary_fetches_links">fetches from links</string>
     <string name="settings_summary_screenshots_only">screenshots only</string>
@@ -65,13 +61,13 @@
         <item quantity="other">%1$s are not defined, and would be posted exactly as typed.</item>
     </plurals>
     <string name="settings_add_source_hashtags">Add the source\'s hashtags</string>
-    <string name="settings_add_source_hashtags_detail">Ticks whatever a source\'s {tags} recipe in Placeholders &amp; sources gives — 9GAG\'s own tags, say — beside the ones above. Each post can still change it in the editor.</string>
+    <string name="settings_add_source_hashtags_detail">Ticks whatever a source\'s {tags} recipe in Manage sources gives — 9GAG\'s own tags, say — beside the ones above. Each post can still change it in the editor.</string>
     <string name="settings_default_content_warning">Default content warning</string>
     <string name="settings_default_visibility">Default visibility</string>
     <string name="settings_fixed_description">Fixed description</string>
     <string name="settings_fixed_description_hint">A meme</string>
     <string name="settings_fill_placeholders_from">Fill placeholders from</string>
-    <string name="settings_fill_placeholders_detail">For posts from a ticked source, placeholders such as {caption} are filled using their recipes in Placeholders &amp; sources. From an unticked one they stay empty.</string>
+    <string name="settings_fill_placeholders_detail">For posts from a ticked source, placeholders such as {caption} are filled using their recipes in Manage sources. From an unticked one they stay empty.</string>
     <string name="settings_template_hashtags">Hashtags</string>
     <string name="settings_hashtag_list_empty">The hashtag list is empty — add some in Settings → Hashtags.</string>
     <string name="settings_hashtag_not_listed">%1$s (not on the list)</string>

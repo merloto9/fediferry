@@ -62,7 +62,7 @@ reverse proxy and running it without Docker.
    returns to the app. The app registers itself per instance on first connect.
 2. **Settings → Templates**: edit the seeded `Meme` template. `{link}` and
    `{date}` are built in, `{tags}` becomes the post's hashtags, and any
-   placeholder defined under *Settings → Placeholders & sources* works too. A placeholder with nothing to fill it resolves to
+   placeholder defined under *Settings → Placeholders* works too. A placeholder with nothing to fill it resolves to
    an empty string and its whole line is dropped, so `{tags}\n\nvia {link}`
    does not post a dangling "via".
 3. Screenshot something, share it, and pick one of the three targets.
@@ -139,7 +139,7 @@ what it is set to right now and opens a page of its own:
 | Account | Mastodon account | Connect, disconnect, pick the default |
 | Posts | Templates | Topics: body, hashtags, sources, visibility, alt text |
 | | Hashtags | The one list templates pick from |
-| | Placeholders & sources | Your placeholders, and what each source fills them with |
+| | Placeholders | Your placeholders; what fills them is under *Sources → Manage sources* |
 | | Sharing & posting | Undo window, fetching from links, trimming, clean-up of old posts |
 | Pictures | Image clean-up | Clean-up profiles, and the models behind *Erase with AI* |
 | | Alt text | The models that describe pictures |
@@ -220,10 +220,9 @@ Two things are kept apart. A **template** is a topic: the hashtags it ticks,
 its visibility and alt-text setting, and a body that says how a post is laid
 out. A **placeholder** such as `{caption}` says what text goes into that layout.
 
-*Settings → Placeholders & sources* holds the names at the top. What each one
-says is set per source further down that page, under *Source modules*, where
-every source the app can fetch from has
-a card of its own: what it recognises, the fields it sends, and one small recipe
+*Settings → Placeholders* holds the names. What each one says is set per source
+under *Sources → Manage sources*, where every source the app can fetch from has
+a card of its own: what you follow there, what it recognises, the fields it sends, and one small recipe
 per placeholder written with those fields — `{title}` for 9GAG,
 `r/{subreddit}: {title}` for Reddit, nothing at all for Pinterest. A source
 with no recipe leaves the placeholder empty, and an empty placeholder drops its
@@ -297,7 +296,10 @@ posts by default, and on the picker's Source page for one post.
 ### Sources
 
 The **Sources** space shows what you follow as one feed: everything mixed, or
-one source at a time, large or as tiles. *To draft* opens a post's picture in
+only the sources you pick, large or as tiles. Search for words or `#tags`, or
+narrow it down by time and by the posts' own hashtags. *Manage sources* lists
+what you follow with its newest post, hides a source without removing it, and
+says what its posts put into a draft. *To draft* opens a post's picture in
 the editor, the same one a share or a screenshot reaches. Its link fills
 `{link}`, and what the post says fills your placeholders.
 

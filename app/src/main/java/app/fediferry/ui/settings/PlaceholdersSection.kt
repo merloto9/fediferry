@@ -34,12 +34,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -66,8 +62,6 @@ import app.fediferry.R
 import app.fediferry.data.model.Hashtags
 import app.fediferry.data.model.PlaceholderKey
 import app.fediferry.module.Modules
-import app.fediferry.module.SourceModule
-import app.fediferry.template.TemplateEngine
 
 // --- hashtags -------------------------------------------------------------------
 
@@ -139,7 +133,7 @@ internal fun HashtagsSection(state: SettingsState, viewModel: SettingsViewModel)
 
 /**
  * The placeholders themselves: their names. What fills them is per source, and
- * lives with each source under Source modules.
+ * lives with each source, under Manage sources.
  */
 @Composable
 internal fun PlaceholdersSection(state: SettingsState, viewModel: SettingsViewModel) {
@@ -224,131 +218,10 @@ private fun PlaceholderNameCard(key: PlaceholderKey, takenNames: Set<String>, vi
     }
 }
 
-// --- source modules -------------------------------------------------------------
-
-/**
- * One card per loaded module, carrying everything about that source: what it
- * does, what it recognises, what it sends, and what each placeholder takes
- * from it.
- */
+/** The way to what fills them, which is kept with the sources. */
 @Composable
-internal fun ModulesSection(state: SettingsState, viewModel: SettingsViewModel) {
-    Text(stringResource(R.string.placeholders_modules_title), style = MaterialTheme.typography.titleMedium)
-    Text(
-        stringResource(R.string.placeholders_modules_intro),
-        style = MaterialTheme.typography.bodySmall,
-    )
-    Modules.all.forEach { module -> ModuleCard(module, state.placeholderKeys, viewModel) }
+internal fun FilledFromSection(onManageSources: () -> Unit) {
+    Text(stringResource(R.string.placeholders_filled_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.placeholders_filled_intro), style = MaterialTheme.typography.bodySmall)
+    Button(onClick = onManageSources) { Text(stringResource(R.string.sources_manage)) }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ModuleCard(module: SourceModule, keys: List<PlaceholderKey>, viewModel: SettingsViewModel) {
-    var open by remember { mutableStateOf(false) }
-    val saved = keys.associate { it.id to it.recipeFor(module.source) }
-    var draft by remember(saved) { mutableStateOf(saved) }
-    val ordered = keys.sortedByDescending { it.isTags }
-
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(module.name, style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(module.summary), style = MaterialTheme.typography.bodySmall)
-                }
-                IconButton(onClick = { open = !open }) {
-                    Icon(
-                        if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = stringResource(
-                            if (open) R.string.placeholders_module_close else R.string.placeholders_module_open,
-                            module.name,
-                        ),
-                    )
-                }
-            }
-            if (!open) return@Column
-
-            Text(stringResource(R.string.placeholders_recognises), style = MaterialTheme.typography.labelMedium)
-            if (module.recognises.isNotEmpty()) {
-                Text(module.recognises.joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-            }
-            module.recognisesNote?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-
-            Text(stringResource(R.string.placeholders_sends), style = MaterialTheme.typography.labelMedium)
-            module.fields.forEach { field ->
-                Row {
-                    Text(
-                        "{${field.name}}  ",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                    Text(
-                        stringResource(field.description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            HorizontalDivider()
-            Text(stringResource(R.string.placeholders_takes_from, module.name), style = MaterialTheme.typography.labelMedium)
-            Text(
-                stringResource(R.string.placeholders_recipe_explain, module.name),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ordered.forEach { key ->
-                val recipe = draft[key.id].orEmpty()
-                val unknown = TemplateEngine.unknownIn(recipe, module.fields.map { it.name })
-                OutlinedTextField(
-                    value = recipe,
-                    onValueChange = { draft = draft + (key.id to it) },
-                    label = { Text("{${key.name}}", fontFamily = FontFamily.Monospace) },
-                    placeholder = {
-                        Text(
-                            if (key.isTags) {
-                                stringResource(R.string.placeholders_no_tags_from, module.name)
-                            } else {
-                                stringResource(R.string.placeholders_empty)
-                            },
-                        )
-                    },
-                    isError = unknown.isNotEmpty(),
-                    supportingText = if (unknown.isNotEmpty()) {
-                        {
-                            Text(
-                                stringResource(
-                                    R.string.placeholders_unknown_fields,
-                                    unknown.joinToString { "{$it}" },
-                                    module.name,
-                                ),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    module.fields.forEach { field ->
-                        AssistChip(
-                            onClick = { draft = draft + (key.id to recipe.append("{${field.name}}")) },
-                            label = { Text("{${field.name}}", fontFamily = FontFamily.Monospace) },
-                        )
-                    }
-                }
-            }
-            if (keys.isEmpty()) {
-                Text(stringResource(R.string.placeholders_none_defined), style = MaterialTheme.typography.bodySmall)
-            }
-            Button(
-                onClick = { viewModel.saveRecipes(module.source, draft) },
-                enabled = draft != saved,
-            ) { Text(stringResource(R.string.placeholders_save_module, module.name)) }
-        }
-    }
-}
-
-/** Adds a field at the end, with a space when the recipe already has text. */
-private fun String.append(token: String): String =
-    if (isEmpty() || last().isWhitespace()) this + token else "$this $token"

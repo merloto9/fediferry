@@ -31,6 +31,7 @@ import app.fediferry.link.fieldsOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -75,6 +76,25 @@ class LemmyFeed(private val http: OkHttpClient) : SourceFeed {
     }
 
     override suspend fun page(handle: String, sort: FeedSort, cursor: String?): Result<FeedPage> = read(handle, "post", "list") {
+        listing(handle, sort)
+        cursor?.let { addQueryParameter("page_cursor", it) }
+    }.mapCatching { root -> FeedPage(postsOf(root), root.text("next_page")) }
+
+    /** Lemmy looks through titles, texts and picture descriptions, and counts its pages. */
+    override suspend fun search(handle: String, text: String, sort: FeedSort, cursor: String?): Result<FeedPage> {
+        val page = cursor?.toIntOrNull() ?: 1
+        return read(handle, "search") {
+            listing(handle, sort)
+            addQueryParameter("q", text)
+            addQueryParameter("type_", "Posts")
+            addQueryParameter("listing_type", "All")
+            addQueryParameter("page", "$page")
+        }.mapCatching { root ->
+            FeedPage(postsOf(root), next = if (root["posts"]?.jsonArray.isNullOrEmpty()) null else "${page + 1}")
+        }
+    }
+
+    private fun HttpUrl.Builder.listing(handle: String, sort: FeedSort) {
         addQueryParameter("community_name", handle.substringBefore('@'))
         addQueryParameter("sort", when (sort) {
             FeedSort.HOT -> "Hot"
@@ -82,10 +102,11 @@ class LemmyFeed(private val http: OkHttpClient) : SourceFeed {
             FeedSort.TOP_WEEK -> "TopWeek"
         })
         addQueryParameter("limit", "$PAGE_SIZE")
-        cursor?.let { addQueryParameter("page_cursor", it) }
-    }.mapCatching { root ->
-        val posts = root["posts"] as? kotlinx.serialization.json.JsonArray ?: unreadable()
-        FeedPage(posts.jsonArray.mapNotNull { runCatching { postOf(it.jsonObject) }.getOrNull() }, root.text("next_page"))
+    }
+
+    private fun postsOf(root: JsonObject): List<FeedPost> {
+        val posts = root["posts"] as? JsonArray ?: unreadable()
+        return posts.mapNotNull { runCatching { postOf(it.jsonObject) }.getOrNull() }
     }
 
     private fun postOf(view: JsonObject): FeedPost? {
@@ -160,7 +181,7 @@ class LemmyFeed(private val http: OkHttpClient) : SourceFeed {
     }
 
     companion object {
-        private const val PAGE_SIZE = 30
+        private const val PAGE_SIZE = 50
         private const val MAX_BYTES = 8L * 1024 * 1024
 
         private val json = Json { ignoreUnknownKeys = true }

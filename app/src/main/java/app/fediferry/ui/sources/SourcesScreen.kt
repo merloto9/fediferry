@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -39,28 +38,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Subscriptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -76,24 +66,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fediferry.R
 import app.fediferry.data.model.Source
 import app.fediferry.feed.FeedImage
 import app.fediferry.feed.FeedReader
-import app.fediferry.feed.FeedSort
+import app.fediferry.find.FindField
 import app.fediferry.share.BrowserPickActivity
 import app.fediferry.ui.LoadingOverlay
 import app.fediferry.ui.LoadingScreen
@@ -102,6 +90,9 @@ import app.fediferry.ui.Space
 import app.fediferry.ui.SpaceBar
 import app.fediferry.ui.TileColumns
 import app.fediferry.ui.TileGap
+import app.fediferry.ui.dayText
+import java.time.Instant
+import java.time.ZoneId
 
 /** Posts one below the other; side by side where there is room for two. */
 private val ListColumns = GridCells.Adaptive(minSize = 340.dp)
@@ -109,10 +100,12 @@ private val ListColumns = GridCells.Adaptive(minSize = 340.dp)
 /** How close to the end of the feed the next part is asked for. */
 private const val READ_AHEAD = 8
 
-/** What is being followed, to scroll through and turn into drafts. */
+/** What is being followed, to look through and turn into drafts. */
 @Composable
 fun SourcesScreen(
     onPicked: (String) -> Unit,
+    /** Opens what is followed, and with true the way to add to it. */
+    onManage: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchSpace: (Space) -> Unit = {},
     viewModel: SourcesViewModel = viewModel(),
@@ -121,14 +114,19 @@ fun SourcesScreen(
     val context = LocalContext.current
     SourcesContent(
         state = state,
+        filters = SourceFilters(
+            onText = viewModel::search,
+            onShow = viewModel::show,
+            onPeriod = viewModel::during,
+            onHashtag = viewModel::tagged,
+            onSort = viewModel::sort,
+            onClear = viewModel::clear,
+        ),
         onPick = { entry, image -> viewModel.pick(entry, image, onPicked) },
-        onSelect = viewModel::select,
-        onSort = viewModel::sort,
         onShowAsGrid = { viewModel.showAsGrid(it) },
         onReload = viewModel::reload,
         onMore = viewModel::more,
-        onAdd = { viewModel.add(it) },
-        onRemove = { viewModel.remove(it) },
+        onManage = onManage,
         onOpenPages = { if (!BrowserPickActivity.open(context, it.url)) viewModel.noBrowser() },
         onMessageShown = viewModel::clearMessage,
         onOpenSettings = onOpenSettings,
@@ -140,14 +138,12 @@ fun SourcesScreen(
 @Composable
 internal fun SourcesContent(
     state: SourcesState,
+    filters: SourceFilters,
     onPick: (FeedReader.Entry, FeedImage) -> Unit,
-    onSelect: (String?) -> Unit,
-    onSort: (FeedSort) -> Unit,
     onShowAsGrid: (Boolean) -> Unit,
     onReload: () -> Unit,
     onMore: () -> Unit,
-    onAdd: (String) -> Unit,
-    onRemove: (String) -> Unit,
+    onManage: (Boolean) -> Unit,
     /** Opens a source read on its own pages. */
     onOpenPages: (Source) -> Unit,
     onMessageShown: () -> Unit,
@@ -156,11 +152,8 @@ internal fun SourcesContent(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val grid = rememberLazyGridState()
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var removing by remember { mutableStateOf<Source?>(null) }
     var opened by remember { mutableStateOf<FeedReader.Entry?>(null) }
     val sources = state.sources.orEmpty()
-    val selected = sources.firstOrNull { it.id == state.selected }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -168,24 +161,11 @@ internal fun SourcesContent(
             onMessageShown()
         }
     }
-    ScrollUpOnChange(grid, state.selected to state.sort)
+    ScrollUpOnChange(grid, listOf(state.picked, state.text, state.hashtag, state.period, state.sort))
     ReadOn(grid, state, onMore)
 
-    state.checking?.let {
-        LoadingOverlay(stringResource(R.string.sources_checking_title, it), stringResource(R.string.sources_checking_detail), Icons.Outlined.Subscriptions)
-    }
     if (state.picking) {
         LoadingOverlay(stringResource(R.string.sources_downloading_title), stringResource(R.string.sources_downloading_detail), Icons.Outlined.Image)
-    }
-    if (adding) AddSourceDialog(onDismiss = { adding = false }, onConfirm = { adding = false; onAdd(it) })
-    removing?.let { source ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.sources_remove_title, source.displayName)) },
-            text = { Text(stringResource(R.string.sources_remove_body)) },
-            confirmButton = { TextButton(onClick = { removing = null; onRemove(source.id) }) { Text(stringResource(R.string.sources_remove_confirm)) } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.sources_cancel)) } },
-        )
     }
     opened?.let { entry ->
         ModalBottomSheet(onDismissRequest = { opened = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -202,18 +182,18 @@ internal fun SourcesContent(
         bottomBar = { SpaceBar(Space.SOURCES, onSwitchSpace) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.sources_title)) },
+                title = {
+                    if (state.feeds.isEmpty()) Text(stringResource(R.string.sources_title))
+                    else FindField(state.text, stringResource(R.string.sources_find), filters.onText)
+                },
                 actions = {
-                    if (sources.isNotEmpty()) {
-                        if (state.sorts.isNotEmpty()) SortMenu(state, onSort)
-                        IconButton(onClick = { onShowAsGrid(!state.asGrid) }) {
-                            Icon(
-                                if (state.asGrid) Icons.Default.ViewAgenda else Icons.Default.GridView,
-                                contentDescription = stringResource(if (state.asGrid) R.string.sources_as_list else R.string.sources_as_grid),
-                            )
-                        }
-                        IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.sources_add_feed)) }
+                    if (state.feeds.isNotEmpty()) IconButton(onClick = { onShowAsGrid(!state.asGrid) }) {
+                        Icon(
+                            if (state.asGrid) Icons.Default.ViewAgenda else Icons.Default.GridView,
+                            contentDescription = stringResource(if (state.asGrid) R.string.sources_as_list else R.string.sources_as_grid),
+                        )
                     }
+                    IconButton(onClick = { onManage(false) }) { Icon(Icons.Outlined.Subscriptions, contentDescription = stringResource(R.string.sources_manage)) }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.sources_settings)) }
                 },
             )
@@ -224,20 +204,38 @@ internal fun SourcesContent(
                 state.sources == null -> Unit
                 sources.isEmpty() -> Notice(
                     stringResource(R.string.sources_empty_title), stringResource(R.string.sources_empty_body),
-                    button = stringResource(R.string.sources_add_feed), onButton = { adding = true },
+                    button = stringResource(R.string.sources_add_feed), onButton = { onManage(true) },
+                )
+                state.feeds.isEmpty() && state.pages.isNotEmpty() -> PagesPanel(state.pages, onOpenPages)
+                state.feeds.isEmpty() -> Notice(
+                    stringResource(R.string.sources_all_hidden), stringResource(R.string.sources_all_hidden_body),
+                    button = stringResource(R.string.sources_manage), onButton = { onManage(false) },
                 )
                 else -> {
-                    SourceChips(sources, state.selected, onSelect = { source ->
-                        onSelect(source?.id)
-                        if (source?.opensInBrowser == true) onOpenPages(source)
-                    })
-                    if (selected != null) SourceLine(selected, onRemove = { removing = selected })
-                    val shown = selected?.let(::listOf) ?: sources
-                    if (shown.all { it.opensInBrowser }) PagesPanel(shown, onOpenPages)
-                    else Feed(state, sources, grid, onReload, onOpen = { opened = it }, onPick = onPick)
+                    SourceFilterRow(state, filters, onOpenPages)
+                    if (state.isNarrowed) FoundLine(state, filters.onClear)
+                    Feed(state, sources, grid, onReload, onMore, onOpen = { opened = it }, onPick = onPick)
                 }
             }
         }
+    }
+}
+
+/** How many were found, and the way back to everything. */
+@Composable
+private fun FoundLine(state: SourcesState, onClear: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                state.loading -> stringResource(R.string.sources_searching)
+                state.done -> pluralStringResource(R.plurals.sources_found, state.posts.size, state.posts.size)
+                else -> pluralStringResource(R.plurals.sources_found_so_far, state.posts.size, state.posts.size)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onClear) { Text(stringResource(R.string.find_reset)) }
     }
 }
 
@@ -250,69 +248,10 @@ private fun ReadOn(grid: LazyGridState, state: SourcesState, onMore: () -> Unit)
         snapshotFlow {
             val last = grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
             val s = current
-            val near = last >= 0 && last >= s.posts.size - READ_AHEAD && !s.loading && !s.loadingMore && !s.done
+            val near = last >= 0 && last >= s.posts.size - READ_AHEAD && !s.loading && !s.loadingMore && !s.done && !s.paused
             // The size too, so an answer that leaves the end in sight asks again.
             near to s.posts.size
         }.collect { (near, _) -> if (near) more() }
-    }
-}
-
-@Composable
-private fun SortMenu(state: SourcesState, onSort: (FeedSort) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.sources_sort)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            state.sorts.forEach { sort ->
-                DropdownMenuItem(
-                    text = {
-                        Text(stringResource(when (sort) {
-                            FeedSort.HOT -> R.string.sources_sort_hot
-                            FeedSort.NEW -> R.string.sources_sort_new
-                            FeedSort.TOP_WEEK -> R.string.sources_sort_top_week
-                        }))
-                    },
-                    trailingIcon = { if (sort == state.sort) Icon(Icons.Default.Check, contentDescription = null) },
-                    onClick = { open = false; onSort(sort) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SourceChips(sources: List<Source>, selected: String?, onSelect: (Source?) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item(key = "all") { FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.sources_all)) }) }
-        items(sources, key = { it.id }) { source ->
-            FilterChip(
-                selected = source.id == selected, onClick = { onSelect(source) }, label = { Text(source.displayName, maxLines = 1) },
-                trailingIcon = if (source.opensInBrowser) {
-                    { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.sources_open_browser), modifier = Modifier.size(16.dp)) }
-                } else null,
-            )
-        }
-    }
-}
-
-/** The one source shown: where it is, and the way to stop following it. */
-@Composable
-private fun SourceLine(source: Source, onRemove: () -> Unit) {
-    val uri = LocalUriHandler.current
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "${source.kind.source.label} · ${source.address}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        // One without a feed has its own button below.
-        if (!source.opensInBrowser) IconButton(onClick = { runCatching { uri.openUri(source.url) } }) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.sources_open_browser))
-        }
-        IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.sources_remove, source.displayName)) }
     }
 }
 
@@ -343,14 +282,25 @@ private fun Feed(
     sources: List<Source>,
     grid: LazyGridState,
     onReload: () -> Unit,
+    onMore: () -> Unit,
     onOpen: (FeedReader.Entry) -> Unit,
     onPick: (FeedReader.Entry, FeedImage) -> Unit,
 ) {
     val names = remember(sources) { sources.associate { it.id to it.displayName } }
     val problems = state.failed.map { (id, reason) -> stringResource(R.string.sources_failed_line, names[id].orEmpty(), stringResource(reason)) }
     when {
-        state.loading && state.posts.isEmpty() ->
+        (state.loading || state.loadingMore) && state.posts.isEmpty() ->
             LoadingScreen(stringResource(R.string.sources_fetching_title), stringResource(R.string.sources_fetching_detail), icon = Icons.Outlined.Subscriptions)
+
+        state.posts.isEmpty() && state.paused -> Notice(
+            stringResource(R.string.sources_nothing_yet), (listOfNotNull(readBackTo(state)) + problems).joinToString("\n"),
+            button = stringResource(R.string.sources_read_on), onButton = onMore,
+        )
+
+        state.posts.isEmpty() && state.isNarrowed && problems.isEmpty() -> Notice(
+            stringResource(R.string.find_nothing), stringResource(R.string.sources_nothing_body),
+            button = stringResource(R.string.sources_try_again), onButton = onReload,
+        )
 
         state.posts.isEmpty() -> Notice(
             stringResource(R.string.sources_no_picture_posts), problems.joinToString("\n"), isError = problems.isNotEmpty(),
@@ -381,17 +331,23 @@ private fun Feed(
                 }
                 item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        val note = if (state.done) stringResource(R.string.sources_end) else if (state.paused) readBackTo(state) else null
                         if (state.loadingMore) CircularProgressIndicator()
-                        else if (state.done) Text(
-                            stringResource(R.string.sources_end),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            if (state.paused) OutlinedButton(onClick = onMore) { Text(stringResource(R.string.sources_read_on)) }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** "Read back to 12 Dec", where the posts came by time. */
+@Composable
+private fun readBackTo(state: SourcesState): String? = state.readBackTo?.let {
+    stringResource(R.string.sources_read_back_to, dayText(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()))
 }
 
 @Composable
@@ -408,24 +364,4 @@ private fun Notice(title: String, body: String, button: String, onButton: () -> 
             Button(onClick = onButton) { Text(button) }
         }
     }
-}
-
-@Composable
-private fun AddSourceDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var input by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sources_add_feed)) },
-        text = {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                label = { Text(stringResource(R.string.sources_handle_label)) },
-                supportingText = { Text(stringResource(R.string.sources_handle_help)) },
-                singleLine = true,
-            )
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(input) }, enabled = input.isNotBlank()) { Text(stringResource(R.string.sources_add)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sources_cancel)) } },
-    )
 }

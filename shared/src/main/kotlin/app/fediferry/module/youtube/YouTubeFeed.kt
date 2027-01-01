@@ -49,6 +49,26 @@ class YouTubeFeed(http: OkHttpClient) : SourceFeed {
         author = post.author,
         images = post.imageUrls.map { FeedImage(it) },
         fields = fieldsOf("text" to post.text, "channel" to post.author),
+        publishedAt = post.publishedText?.let { timeOf(it, System.currentTimeMillis()) },
         publishedText = post.publishedText,
     )
+
+    companion object {
+        private val AGO = Regex("""(\d+) (second|minute|hour|day|week|month|year)s? ago""")
+
+        /** About when "3 days ago" was, seen from [now]: the page, asked for in English, says no more. */
+        internal fun timeOf(text: String, now: Long): Long? {
+            val (count, unit) = AGO.find(text)?.destructured ?: return null
+            val minutes = when (unit) {
+                "second" -> 0L
+                "minute" -> 1L
+                "hour" -> 60L
+                "day" -> 24 * 60L
+                "week" -> 7 * 24 * 60L
+                "month" -> 30 * 24 * 60L
+                else -> 365 * 24 * 60L
+            }
+            return now - count.toLong() * minutes * 60_000
+        }
+    }
 }

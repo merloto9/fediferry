@@ -28,12 +28,25 @@ settings afterwards.
   button at the top to make a draft of it, or keep it from the menu and read
   on. Signing in, if Reddit asks, stays between you and Reddit.
 
+- **Look for something in Sources.** Search for words or `#tags`, show one
+  source, several or a whole platform, pick a time, or one of the hashtags the
+  posts carry. On Lemmy words are searched in the whole community; elsewhere,
+  and for a time, the posts are read through a part at a time. YouTube only
+  says roughly how old a post is.
+
+- **Manage sources** is one place for everything about them: what you follow
+  per platform, its newest post or what is wrong, a switch to hide a source on
+  this phone without removing it, and what its posts put into a draft.
+
 ### Changed
 
-- **Sources is one feed to scroll.** Everything you follow is mixed together,
-  or shown one source at a time, and reads on as you scroll. Show posts large
+- **Sources is one feed to scroll.** Everything you follow is mixed together
+  and reads on as you scroll. Show posts large
   or as tiles, and order them by popular, newest or best of the week where the
   platform can. A source that fails is named and the others go on.
+
+- **Source modules moved** from Settings to *Sources → Manage sources*. Your
+  recipes are unchanged; *Settings → Placeholders* keeps the names.
 
 ### Fixed
 

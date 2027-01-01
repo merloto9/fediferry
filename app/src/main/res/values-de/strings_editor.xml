@@ -78,7 +78,7 @@
         <item quantity="other">dort %d-mal in der letzten Woche</item>
     </plurals>
     <string name="hashtags_add_source">Hashtags von %1$s hinzufügen</string>
-    <string name="hashtags_source_none">Keine für diesen Beitrag – das {tags}-Rezept von %1$s unter Einstellungen → Platzhalter &amp; Quellen liefert nichts.</string>
+    <string name="hashtags_source_none">Keine für diesen Beitrag – das {tags}-Rezept von %1$s unter Quellen → Quellen verwalten liefert nichts.</string>
     <string name="hashtags_insert">{tags} unter dem Text einfügen</string>
 
     <!-- Post options: visibility and alt text -->

@@ -26,6 +26,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.fediferry.publishing.ScheduleOrder
 import app.fediferry.ui.theme.ColorSource
@@ -71,6 +72,8 @@ data class Settings(
     val rememberSentHashtags: Boolean = false,
     /** Whether Sources shows its posts as small tiles instead of one below the other. */
     val sourcesAsGrid: Boolean = false,
+    /** Followed feeds, by id, that stay out of Sources for now; this phone's choice. */
+    val hiddenSources: Set<String> = emptySet(),
     /**
      * Whether the offer to clean the links of older inbox posts has been
      * answered. Settings can set it back, which asks again.
@@ -123,6 +126,7 @@ class SettingsStore(private val context: Context) {
         val debugLogging = booleanPreferencesKey("debug_logging")
         val rememberSentHashtags = booleanPreferencesKey("remember_sent_hashtags")
         val sourcesAsGrid = booleanPreferencesKey("sources_as_grid")
+        val hiddenSources = stringSetPreferencesKey("hidden_sources")
         val oldLinkCleanupOffered = booleanPreferencesKey("old_link_cleanup_offered")
         val themeMode = stringPreferencesKey("theme_mode")
         val colorSource = stringPreferencesKey("color_source")
@@ -150,6 +154,7 @@ class SettingsStore(private val context: Context) {
             debugLogging = p[Keys.debugLogging] ?: false,
             rememberSentHashtags = p[Keys.rememberSentHashtags] ?: false,
             sourcesAsGrid = p[Keys.sourcesAsGrid] ?: false,
+            hiddenSources = p[Keys.hiddenSources].orEmpty(),
             oldLinkCleanupOffered = p[Keys.oldLinkCleanupOffered] ?: false,
             themeMode = enumOr(p[Keys.themeMode], ThemeMode.SYSTEM),
             colorSource = enumOr(p[Keys.colorSource], ColorSource.APP),
@@ -190,6 +195,10 @@ class SettingsStore(private val context: Context) {
     suspend fun setDebugLogging(enabled: Boolean) = edit { it[Keys.debugLogging] = enabled }
     suspend fun setRememberSentHashtags(enabled: Boolean) = edit { it[Keys.rememberSentHashtags] = enabled }
     suspend fun setSourcesAsGrid(v: Boolean) = edit { it[Keys.sourcesAsGrid] = v }
+    suspend fun setSourceHidden(id: String, hidden: Boolean) = edit {
+        val now = it[Keys.hiddenSources].orEmpty()
+        it[Keys.hiddenSources] = if (hidden) now + id else now - id
+    }
     suspend fun setOldLinkCleanupOffered(v: Boolean) = edit { it[Keys.oldLinkCleanupOffered] = v }
     suspend fun setThemeMode(v: ThemeMode) = edit { it[Keys.themeMode] = v.name }
     suspend fun setColorSource(v: ColorSource) = edit { it[Keys.colorSource] = v.name }

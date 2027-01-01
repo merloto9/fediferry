@@ -83,6 +83,58 @@
     <string name="sources_browser_no_post">Öffne erst einen einzelnen Beitrag und tippe dann noch einmal</string>
     <string name="sources_no_browser">Kein Browser da, der das öffnen kann</string>
     <string name="sources_pick_failed">Dieses Bild ließ sich nicht verwenden: %1$s</string>
+    <string name="sources_find">Stichwort oder #Tag</string>
+    <string name="sources_manage">Quellen verwalten</string>
+    <string name="sources_all_sources">Alle Quellen</string>
+    <string name="sources_only">Nur</string>
+    <string name="sources_only_this">Nur %1$s zeigen</string>
+    <string name="sources_show_all">Alle zeigen</string>
+    <string name="sources_in_browser">Diese öffnen sich im Browser. Öffne dort einen Beitrag und tippe oben auf das FediFerry-Zeichen.</string>
+    <string name="sources_period">Zeitraum</string>
+    <string name="sources_period_any">Jederzeit</string>
+    <string name="sources_period_yesterday">Seit gestern</string>
+    <string name="sources_period_own">Tage wählen …</string>
+    <string name="sources_period_note">YouTube sagt nur ungefähr, wie alt ein Beitrag ist, etwa „vor 3 Wochen“.</string>
+    <string name="sources_hashtags">Hashtags der Quelle</string>
+    <string name="sources_hashtags_note">Aus den bisher gelesenen Beiträgen. Bei Lemmy tragen nur wenige Beiträge Hashtags, dort findet die Suche nach einem Stichwort mehr.</string>
+    <string name="sources_sort_note">YouTube kommt immer mit dem Neuesten zuerst.</string>
+    <string name="sources_searching">Suche läuft …</string>
+    <string name="sources_nothing_yet">Bisher nichts gefunden</string>
+    <string name="sources_nothing_body">Nimm einen Filter weg oder wähle einen längeren Zeitraum.</string>
+    <string name="sources_read_on">Weiter suchen</string>
+    <string name="sources_read_back_to">Gelesen bis zum %1$s</string>
+    <string name="sources_all_hidden">Alle Quellen sind ausgeblendet</string>
+    <string name="sources_all_hidden_body">Schalte unter „Quellen verwalten“ eine ein, um ihre Beiträge hier zu sehen.</string>
+    <string name="sources_hidden">Auf diesem Handy ausgeblendet</string>
+    <string name="sources_show_in_feed">%1$s in Quellen zeigen</string>
+    <string name="sources_status_newest">Neuester Beitrag: %1$s</string>
+    <string name="sources_status_problem">Nicht lesbar: %1$s</string>
+    <string name="sources_status_looking">Wird geprüft …</string>
+    <string name="sources_how_feed">Beiträge erscheinen unter Quellen</string>
+    <string name="sources_how_browser">Öffnet sich im Browser</string>
+    <string name="sources_how_share">Nur über „Teilen“ aus App oder Browser</string>
+    <string name="sources_into_draft">Was in den Entwurf kommt</string>
+    <string name="sources_into_draft_nothing">Nur Bild und Link</string>
+    <plurals name="sources_count">
+        <item quantity="one">%d Quelle</item>
+        <item quantity="other">%d Quellen</item>
+    </plurals>
+    <plurals name="sources_show">
+        <item quantity="one">%d Quelle zeigen</item>
+        <item quantity="other">%d Quellen zeigen</item>
+    </plurals>
+    <plurals name="sources_found">
+        <item quantity="one">%d Beitrag</item>
+        <item quantity="other">%d Beiträge</item>
+    </plurals>
+    <plurals name="sources_found_so_far">
+        <item quantity="one">Bisher %d Beitrag</item>
+        <item quantity="other">Bisher %d Beiträge</item>
+    </plurals>
+    <plurals name="sources_period_days">
+        <item quantity="one">Letzter %d Tag</item>
+        <item quantity="other">Letzte %d Tage</item>
+    </plurals>
 
     <!-- Screenshot zuschneiden -->
     <string name="crop_title">Screenshot zuschneiden</string>

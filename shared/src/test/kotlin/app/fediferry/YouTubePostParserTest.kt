@@ -169,4 +169,12 @@ class YouTubePostParserTest {
         assertNotNull(blob)
         assertTrue(blob!!, blob.startsWith("{") && blob.endsWith("}"))
     }
+
+    @Test
+    fun `how long ago a post was becomes about when`() {
+        val day = 24 * 60 * 60_000L
+        assertEquals(-3 * day, app.fediferry.module.youtube.YouTubeFeed.timeOf("3 days ago (edited)", now = 0))
+        assertEquals(-7 * day, app.fediferry.module.youtube.YouTubeFeed.timeOf("1 week ago", now = 0))
+        assertNull(app.fediferry.module.youtube.YouTubeFeed.timeOf("recently", now = 0))
+    }
 }

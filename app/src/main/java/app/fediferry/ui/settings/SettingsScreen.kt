@@ -100,7 +100,6 @@ import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.Hashtags
 import app.fediferry.media.cleanup.CleanupPipeline
 import app.fediferry.media.cleanup.TreatmentKind
-import app.fediferry.module.Modules
 import app.fediferry.ui.PlaceholderHelpDialog
 import app.fediferry.ui.StableTextField
 import app.fediferry.ui.theme.ColorSource
@@ -161,11 +160,8 @@ private fun SettingsPage.summary(state: SettingsState, context: Context): String
             if (s.rememberSentHashtags) context.getString(R.string.settings_summary_hashtags_remember, n) else n
         }
         SettingsPage.PLACEHOLDERS ->
-            join(
-                state.placeholderKeys.sortedByDescending { it.isTags }.joinToString { "{${it.name}}" }
-                    .ifEmpty { context.getString(R.string.settings_summary_no_placeholders) },
-                count(R.plurals.settings_summary_sources, Modules.all.size),
-            )
+            state.placeholderKeys.sortedByDescending { it.isTags }.joinToString { "{${it.name}}" }
+                .ifEmpty { context.getString(R.string.settings_summary_no_placeholders) }
         SettingsPage.SHARING -> {
             val parts = listOfNotNull(
                 context.getString(R.string.settings_summary_undo, s.undoDelaySeconds),
@@ -287,6 +283,7 @@ fun SettingsPageScreen(
     page: SettingsPage,
     onBack: () -> Unit,
     onOpenChannel: (String) -> Unit,
+    onManageSources: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -333,7 +330,7 @@ fun SettingsPageScreen(
                 SettingsPage.PLACEHOLDERS -> {
                     PlaceholdersSection(state, viewModel)
                     HorizontalDivider()
-                    ModulesSection(state, viewModel)
+                    FilledFromSection(onManageSources)
                 }
                 SettingsPage.SHARING -> PostingSection(state, viewModel)
                 SettingsPage.CLEANUP -> {

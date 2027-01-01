@@ -86,6 +86,13 @@ its `ContentSource` declares. The Sources space knows nothing else of a
 platform. `FeedReader` mixes the followed feeds by turns, because their own
 orders do not compare, and one that fails never stops the others.
 
+A `FeedQuery` narrows the feed down by words, hashtag and time. `search` lets a
+platform look through all its posts; without one, or when a server refuses it,
+`FeedReader` filters the pages itself. It pauses after a few pages without a
+match instead of reading a feed to its beginning. With a time set, feeds are
+read newest first, so reading ends where older posts begin. Which feeds are
+hidden is this phone's own setting and is not synced.
+
 `LemmyFeed` asks the community's home server, over its public API and without
 an account. Reddit has no such feed: it ended RSS in November 2026, refuses
 anonymous JSON and is closing its API, so a subreddit opens in a Custom Tab (`SourcePages`).

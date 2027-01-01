@@ -25,7 +25,6 @@ import app.fediferry.api.ReviewFolderDto
 import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.Hashtags
 import app.fediferry.template.TemplateEngine
-import java.text.Normalizer
 
 /** What Drafts and Review can be narrowed down by, besides the text. */
 enum class Facet { CHANNEL, HASHTAG, LABEL, SOURCE }
@@ -55,11 +54,11 @@ class PostFinder(private val channels: List<ChannelDto>, private val folders: Li
 
     /** The [posts] that fit [query]; they come newest first. */
     fun find(posts: List<PostDto>, query: PostQuery): List<PostDto> {
-        val words = words(query.text)
+        val words = SearchWords(query.text)
         val found = posts.filter { p ->
             query.picks.all { (facet, value) -> value in valuesOf(p, facet).keys } &&
                 (!query.withoutAltText || lacksAltText(p)) &&
-                (words.isEmpty() || hasAll(p, words))
+                (words.isEmpty || hasAll(p, words))
         }
         return if (query.oldestFirst) found.asReversed() else found
     }
@@ -108,18 +107,12 @@ class PostFinder(private val channels: List<ChannelDto>, private val folders: Li
         Facet.LABEL -> post.labels.associateBy { it.lowercase() }
     }
 
-    private fun hasAll(post: PostDto, words: List<String>): Boolean {
-        val tags = hashtagsOf(post).map { plain(Hashtags.key(it)) }
+    private fun hasAll(post: PostDto, words: SearchWords): Boolean {
         val channel = channels.firstOrNull { it.id == post.channelId }
-        val text = plain(
-            (
-                listOf(textOf(post), post.contentWarning, post.sourceUrl, channel?.name, channel?.label, ContentSource.fromName(post.origin)?.label) +
-                    folders.firstOrNull { it.id == post.reviewFolderId }?.name +
-                    post.media.map { it.altText } + post.sourceFields.values + post.labels + post.hashtags
-                ).filterNotNull().joinToString("\n"),
-        )
-        // With a # only hashtags are meant, from their beginning.
-        return words.all { word -> if (word.startsWith("#")) tags.any { it.startsWith(word.drop(1)) } else word in text }
+        val text = listOf(textOf(post), post.contentWarning, post.sourceUrl, channel?.name, channel?.label, ContentSource.fromName(post.origin)?.label) +
+            folders.firstOrNull { it.id == post.reviewFolderId }?.name +
+            post.media.map { it.altText } + post.sourceFields.values + post.labels + post.hashtags
+        return words.fit(text.filterNotNull().joinToString("\n"), hashtagsOf(post))
     }
 
     companion object {
@@ -127,7 +120,6 @@ class PostFinder(private val channels: List<ChannelDto>, private val folders: Li
         const val NONE = ""
         private const val MOST = 40
         private val ONE_EACH = setOf(Facet.CHANNEL, Facet.SOURCE)
-        private val MARKS = Regex("""\p{Mn}+""")
 
         /** The text as it would be posted. */
         fun textOf(post: PostDto): String = post.finalText ?: TemplateEngine.finish(post.body, post.hashtags)
@@ -135,11 +127,5 @@ class PostFinder(private val channels: List<ChannelDto>, private val folders: Li
         fun lacksAltText(post: PostDto): Boolean = post.media.any { it.altText.isNullOrBlank() }
 
         private fun hashtagsOf(post: PostDto) = Hashtags.union(post.hashtags, Hashtags.inText(textOf(post)))
-
-        /** Without case and accents: "cafe" finds "Café". */
-        private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
-
-        // A lone # is somebody about to type a hashtag.
-        private fun words(text: String) = plain(text).split(' ').filter { it.isNotBlank() && it != "#" }
     }
 }

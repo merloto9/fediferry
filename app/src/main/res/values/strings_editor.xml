@@ -78,7 +78,7 @@
         <item quantity="other">used %d times there in the past week</item>
     </plurals>
     <string name="hashtags_add_source">Add %1$s\'s hashtags</string>
-    <string name="hashtags_source_none">None for this post — %1$s\'s {tags} recipe in Settings → Placeholders &amp; sources gives nothing.</string>
+    <string name="hashtags_source_none">None for this post — %1$s\'s {tags} recipe in Sources → Manage sources gives nothing.</string>
     <string name="hashtags_insert">Insert {tags} below the text</string>
 
     <!-- Post options: visibility and alt text -->

@@ -43,8 +43,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -52,11 +50,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -86,6 +82,8 @@ import app.fediferry.api.InteractionsAccess
 import app.fediferry.api.PostStatsDto
 import app.fediferry.insights.Analysis
 import app.fediferry.insights.Period
+import app.fediferry.ui.RangeDialog
+import app.fediferry.ui.dayText
 import app.fediferry.ui.Space
 import app.fediferry.ui.SpaceBar
 import coil3.compose.AsyncImage
@@ -93,7 +91,6 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -329,46 +326,6 @@ private fun Filters(state: AnalyzeState, today: LocalDate, viewModel: AnalyzeVie
 }
 
 private val PERIODS = listOf(Period.Last(7), Period.Last(30), Period.Last(90), Period.Last(365), Period.ThisMonth, Period.LastMonth)
-
-@Composable
-private fun dayText(day: LocalDate): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]).format(day)
-
-/** Any first and last day within the last year. The picker counts in UTC midnights. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RangeDialog(range: ClosedRange<LocalDate>, today: LocalDate, onDismiss: () -> Unit, onPick: (Period) -> Unit) {
-    fun millis(day: LocalDate) = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-    val earliest = Period.earliest(today)
-    val picker = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = millis(range.start),
-        initialSelectedEndDateMillis = millis(range.endInclusive),
-        yearRange = earliest.year..today.year,
-        selectableDates = remember(today) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = day(utcTimeMillis) in earliest..today
-                override fun isSelectableYear(year: Int) = year in earliest.year..today.year
-            }
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = picker.selectedStartDateMillis != null,
-                onClick = {
-                    val from = picker.selectedStartDateMillis?.let(::day) ?: return@TextButton
-                    // Only one day picked: that day.
-                    onPick(Period.Custom(from, picker.selectedEndDateMillis?.let(::day) ?: from))
-                },
-            ) { Text(stringResource(R.string.analyze_range_apply)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.analyze_range_cancel)) } },
-    ) {
-        DateRangePicker(state = picker, modifier = Modifier.weight(1f))
-    }
-}
 
 @Composable
 private fun Notice(text: String, action: (@Composable () -> Unit)? = null) {

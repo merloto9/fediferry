@@ -55,7 +55,7 @@ data class FeedPost(
     val images: List<FeedImage>,
     /** What the post says about itself, by the names its [ContentSource] declares. */
     val fields: Map<String, String>,
-    /** When it was posted, as epoch milliseconds, or [publishedText] as the platform words it. */
+    /** When it was posted, as epoch milliseconds; roughly, where [publishedText] has the platform's own words for it. */
     val publishedAt: Long? = null,
     val publishedText: String? = null,
     /** Marked by its author as not for everybody: covered until asked for. */
@@ -94,4 +94,10 @@ interface SourceFeed {
 
     /** One page of [handle]'s posts, from the start or from an earlier page's [cursor]. */
     suspend fun page(handle: String, sort: FeedSort, cursor: String? = null): Result<FeedPage>
+
+    /**
+     * Like [page], but only posts in which the platform found [text]. Null
+     * where it has no search; then the posts of [page] are looked through.
+     */
+    suspend fun search(handle: String, text: String, sort: FeedSort, cursor: String? = null): Result<FeedPage>? = null
 }

@@ -38,6 +38,7 @@ import app.fediferry.channels.ChannelSettingsScreen
 import app.fediferry.ui.settings.SettingsPage
 import app.fediferry.ui.settings.SettingsPageScreen
 import app.fediferry.ui.settings.SettingsScreen
+import app.fediferry.ui.sources.ManageSourcesScreen
 import app.fediferry.ui.sources.SourcesScreen
 import androidx.navigation.NavController
 
@@ -49,6 +50,7 @@ object Routes {
     const val PUBLISHING = "publishing"
     const val SCHEDULES = "schedules"
     const val SOURCES = "sources"
+    const val MANAGE_SOURCES = "sources/manage?add={add}"
     const val ANALYZE = "analyze"
     const val SETTINGS = "settings"
     const val SETTINGS_PAGE = "settings/{page}"
@@ -56,6 +58,8 @@ object Routes {
 
     fun draft(postId: String) = "draft/$postId"
     fun reviewPost(postId: String) = "review/$postId"
+    /** What is followed; with [add], on the way to follow something new. */
+    fun manageSources(add: Boolean = false) = "sources/manage?add=$add"
     fun settingsPage(page: SettingsPage) = "settings/${page.route}"
     /** A channel id may hold a slash ("instance/acct"), so it travels encoded. */
     fun channelSettings(channelId: String) = "settings/channel/${Uri.encode(channelId)}"
@@ -127,9 +131,16 @@ fun FediFerryNavHost(
         composable(Routes.SOURCES) {
             SourcesScreen(
                 onPicked = { navController.navigate(Routes.draft(it)) },
+                onManage = { add -> navController.navigate(Routes.manageSources(add)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onSwitchSpace = { navController.switchSpace(it) },
             )
+        }
+        composable(
+            Routes.MANAGE_SOURCES,
+            arguments = listOf(navArgument("add") { type = NavType.BoolType; defaultValue = false }),
+        ) { entry ->
+            ManageSourcesScreen(onBack = { navController.popBackStack() }, startAdding = entry.arguments?.getBoolean("add") == true)
         }
         composable(Routes.ANALYZE) {
             AnalyzeScreen(
@@ -165,6 +176,7 @@ fun FediFerryNavHost(
                     page = page,
                     onBack = { navController.popBackStack() },
                     onOpenChannel = { navController.navigate(Routes.channelSettings(it)) },
+                    onManageSources = { navController.navigate(Routes.manageSources()) },
                 )
             }
         }

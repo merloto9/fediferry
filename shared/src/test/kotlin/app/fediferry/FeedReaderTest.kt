@@ -23,7 +23,9 @@ import app.fediferry.api.PostSettings
 import app.fediferry.data.model.ContentSource
 import app.fediferry.feed.FeedImage
 import app.fediferry.feed.FeedPage
+import app.fediferry.feed.FeedException
 import app.fediferry.feed.FeedPost
+import app.fediferry.feed.FeedQuery
 import app.fediferry.feed.FeedReader
 import app.fediferry.feed.FeedReader.Followed
 import app.fediferry.feed.FeedSort
@@ -99,6 +101,75 @@ class FeedReaderTest {
         val batch = reader(endless).next()
         assertTrue(batch.entries.isEmpty() && batch.done)
         assertEquals(3, endless.asked)
+    }
+
+    private fun dated(id: String, at: Long) = post(id).copy(publishedAt = at)
+    private fun reader(query: FeedQuery, vararg feeds: SourceFeed) = FeedReader(feeds.mapIndexed { i, f -> Followed("$i", "h$i", f) }, FeedSort.NEW, query)
+
+    @Test
+    fun `only what fits is kept, and the search goes on behind it`() = runTest {
+        val feed = Fake(listOf(post("dog")), listOf(post("bird")), listOf(post("Käfer"), post("cat")))
+        assertEquals(listOf("Käfer"), reader(FeedQuery(text = "kaf"), feed).next().texts())
+        assertEquals(3, feed.asked)
+    }
+
+    @Test
+    fun `a rare word is looked for a part at a time`() = runTest {
+        val pages = Array(8) { listOf(dated("p$it", 1000L - it)) }
+        val feed = Fake(*pages)
+        val reader = reader(FeedQuery(text = "p7"), feed)
+
+        val first = reader.next()
+        assertTrue(first.paused && !first.done && first.entries.isEmpty())
+        assertEquals(996L, first.readBackTo)
+        assertEquals(5, feed.asked)
+        val second = reader.next()
+        assertEquals(listOf("p7"), second.texts())
+        assertTrue(second.done && !second.paused)
+    }
+
+    @Test
+    fun `a time ends where older posts begin, not at a pinned one`() = runTest {
+        val feed = Fake(listOf(dated("pinned", 1), dated("new", 90)), listOf(dated("in", 50), dated("edge", 40)), listOf(dated("old", 39)), listOf(dated("older", 30)))
+        val reader = reader(FeedQuery(from = 40, before = 90), feed)
+
+        assertEquals(listOf("in", "edge"), reader.next().texts())
+        assertTrue(reader.next().done)
+        assertEquals(3, feed.asked)
+        // Nobody knows when it is from.
+        assertFalse(FeedQuery(from = 40).fits(post("undated")))
+    }
+
+    @Test
+    fun `hashtags come from the platform and from the text`() {
+        val post = post("Look #Cats page#no").copy(fields = mapOf("hashtags" to "#Meme #Friday"))
+        assertTrue(FeedQuery(hashtag = "#cats").fits(post))
+        assertTrue(FeedQuery(text = "look #fri").fits(post))
+        assertFalse(FeedQuery(text = "#look").fits(post))
+        assertFalse(FeedQuery(hashtag = "#no").fits(post))
+        assertFalse(FeedQuery(text = " # ").isActive)
+        assertEquals("büro cats Meme", FeedQuery(text = "büro  #cats", hashtag = "#Meme").searchText)
+    }
+
+    @Test
+    fun `a platform's search is used, unless it is kept to members`() = runTest {
+        var refuse = false
+        val asked = mutableListOf<String>()
+        val feed = object : SourceFeed by Fake(listOf(post("cat on page"), post("dog"))) {
+            override suspend fun search(handle: String, text: String, sort: FeedSort, cursor: String?): Result<FeedPage> {
+                asked += text
+                return if (refuse) Result.failure(FeedException(FeedException.Reason.REFUSED, "members")) else Result.success(FeedPage(listOf(post("cat found")), null))
+            }
+        }
+        assertEquals(listOf("cat found"), reader(FeedQuery(text = "cat"), feed).next().texts())
+        refuse = true
+        val batch = reader(FeedQuery(text = "cat"), feed).next()
+        assertEquals(listOf("cat on page"), batch.texts())
+        assertTrue(batch.failed.isEmpty())
+        assertEquals(listOf("cat", "cat"), asked)
+        // Without words there is nothing to search for.
+        assertEquals(listOf("cat on page", "dog"), reader(FeedQuery(), feed).next().texts())
+        assertEquals(2, asked.size)
     }
 
     @Test

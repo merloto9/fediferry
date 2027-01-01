@@ -173,14 +173,20 @@ fun FoundLine(found: Int, of: Int, onClear: () -> Unit, modifier: Modifier = Mod
 private fun MenuChip(label: String, on: Boolean, items: @Composable (done: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
-            selected = on,
-            onClick = { open = true },
-            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) },
-            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp)) },
-        )
+        OpeningChip(label, on, onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) { items { open = false } }
     }
+}
+
+/** A filter that says what it is set to, and opens the choice. */
+@Composable
+fun OpeningChip(label: String, on: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = on,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) },
+        trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp)) },
+    )
 }
 
 @Composable

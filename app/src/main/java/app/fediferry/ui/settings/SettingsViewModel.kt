@@ -30,7 +30,6 @@ import app.fediferry.data.Settings
 import app.fediferry.data.model.AiKind
 import app.fediferry.data.model.AiModel
 import app.fediferry.data.model.CleanupProfile
-import app.fediferry.data.model.ContentSource
 import app.fediferry.data.model.Hashtag
 import app.fediferry.data.model.Hashtags
 import app.fediferry.data.model.PlaceholderKey
@@ -160,20 +159,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
         db.placeholderKeys().upsert(key.copy(name = name))
         _state.update { it.copy(message = text(R.string.settings_placeholder_saved, name)) }
-    }
-
-    /**
-     * Saves one module's recipes, for every placeholder at once — the Source
-     * modules section edits a source across all placeholders.
-     */
-    fun saveRecipes(source: ContentSource, recipes: Map<String, String>) = viewModelScope.launch {
-        _state.value.placeholderKeys.forEach { key ->
-            val recipe = recipes[key.id]?.trim() ?: return@forEach
-            if (recipe == key.recipeFor(source)) return@forEach
-            val mappings = if (recipe.isEmpty()) key.mappings - source.name else key.mappings + (source.name to recipe)
-            db.placeholderKeys().upsert(key.copy(mappings = mappings))
-        }
-        _state.update { it.copy(message = text(R.string.settings_saved, source.label)) }
     }
 
     // --- hashtags -----------------------------------------------------------

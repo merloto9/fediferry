@@ -83,6 +83,58 @@
     <string name="sources_browser_no_post">Open a single post first, then tap again</string>
     <string name="sources_no_browser">No browser to open this with</string>
     <string name="sources_pick_failed">Could not use that picture: %1$s</string>
+    <string name="sources_find">Word or #tag</string>
+    <string name="sources_manage">Manage sources</string>
+    <string name="sources_all_sources">All sources</string>
+    <string name="sources_only">Only</string>
+    <string name="sources_only_this">Show only %1$s</string>
+    <string name="sources_show_all">Show all</string>
+    <string name="sources_in_browser">These open in the browser. Open a post there and tap the FediFerry sign at the top.</string>
+    <string name="sources_period">Time</string>
+    <string name="sources_period_any">Any time</string>
+    <string name="sources_period_yesterday">Since yesterday</string>
+    <string name="sources_period_own">Pick days …</string>
+    <string name="sources_period_note">YouTube only says roughly how old a post is, such as “3 weeks ago”.</string>
+    <string name="sources_hashtags">Hashtags of the source</string>
+    <string name="sources_hashtags_note">From the posts read so far. Few posts on Lemmy carry hashtags; searching for a word finds more there.</string>
+    <string name="sources_sort_note">YouTube always comes newest first.</string>
+    <string name="sources_searching">Searching …</string>
+    <string name="sources_nothing_yet">Nothing found yet</string>
+    <string name="sources_nothing_body">Take a filter away or pick a longer time.</string>
+    <string name="sources_read_on">Keep searching</string>
+    <string name="sources_read_back_to">Read back to %1$s</string>
+    <string name="sources_all_hidden">All sources are hidden</string>
+    <string name="sources_all_hidden_body">Switch one on under Manage sources to see its posts here.</string>
+    <string name="sources_hidden">Hidden on this phone</string>
+    <string name="sources_show_in_feed">Show %1$s in Sources</string>
+    <string name="sources_status_newest">Newest post: %1$s</string>
+    <string name="sources_status_problem">Cannot be read: %1$s</string>
+    <string name="sources_status_looking">Checking …</string>
+    <string name="sources_how_feed">Its posts show up in Sources</string>
+    <string name="sources_how_browser">Opens in the browser</string>
+    <string name="sources_how_share">Only by sharing from the app or browser</string>
+    <string name="sources_into_draft">What goes into a draft</string>
+    <string name="sources_into_draft_nothing">Only the picture and the link</string>
+    <plurals name="sources_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="sources_show">
+        <item quantity="one">Show %d source</item>
+        <item quantity="other">Show %d sources</item>
+    </plurals>
+    <plurals name="sources_found">
+        <item quantity="one">%d post</item>
+        <item quantity="other">%d posts</item>
+    </plurals>
+    <plurals name="sources_found_so_far">
+        <item quantity="one">%d post so far</item>
+        <item quantity="other">%d posts so far</item>
+    </plurals>
+    <plurals name="sources_period_days">
+        <item quantity="one">Last %d day</item>
+        <item quantity="other">Last %d days</item>
+    </plurals>
 
     <!-- Trimming a screenshot -->
     <string name="crop_title">Trim the screenshot</string>

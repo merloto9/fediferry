@@ -37,7 +37,7 @@
     <string name="extra_test_left_reset">%1$s left, resets in %2$s</string>
     <string name="extra_test_left_of_reset">%1$s of %2$s left, resets in %3$s</string>
 
-    <!-- Source modules (Settings → Placeholders & sources) -->
+    <!-- Source modules (Manage sources) -->
     <string name="extra_module_ninegag_summary">Fetches the picture or video behind a shared post — animated posts as the video, not a still.</string>
     <string name="extra_field_ninegag_title">The post\'s title — usually the joke itself.</string>
     <string name="extra_field_ninegag_description">The text under the title. Most posts leave it empty.</string>
